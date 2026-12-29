@@ -2,7 +2,7 @@
 
 One step at a time. A step is finished when its checks pass, it runs on the Pi, and the user accepts it.
 
-**Current step: 4. Calendar and Today.** Steps 1 to 4 are built; the Pi checks are still open.
+**Current step: 5. Logging.** Steps 1 to 4 are finished and run on the Pi.
 
 ## MVP
 
@@ -10,8 +10,8 @@ One step at a time. A step is finished when its checks pass, it runs on the Pi, 
 Project setup, settings, login, base template, navigation, design tokens, core components, deployment files.
 - [x] Signed-out visitors only reach the login page
 - [x] The five navigation destinations open on phone and desktop
-- [ ] Runs on the Pi and restarts after a reboot
-- [ ] Reachable on the home network and through Tailscale
+- [x] Runs on the Pi and restarts after a reboot
+- [x] Reachable on the home network and through Tailscale
 
 ### 2. Exercises (EX1–EX4)
 - [x] The preloaded list appears after migration
