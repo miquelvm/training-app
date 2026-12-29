@@ -48,7 +48,7 @@ class ExerciseViewTests(TestCase):
         # Session, user and exercises.
         with self.assertNumQueries(3):
             response = self.client.get(self.list_url)
-        self.assertContains(response, "Pull-up")
+        self.assertContains(response, "Bench press")
         self.assertContains(response, "Extra 19")
 
     def test_empty_archive_says_so(self):

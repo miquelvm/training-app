@@ -36,8 +36,8 @@ class PreloadTests(TestCase):
 
     def test_existing_names_are_skipped(self):
         total = Exercise.objects.count()
-        Exercise.objects.filter(name="Pull-up").update(name="PULL-UP", notes="Mine")
-        Exercise.objects.filter(name="Dip").delete()
+        Exercise.objects.filter(name="Bench press").update(name="BENCH PRESS", notes="Mine")
+        Exercise.objects.filter(name="Deadlift").delete()
         preload_migration.preload(apps, None)
         self.assertEqual(Exercise.objects.count(), total)
-        self.assertEqual(Exercise.objects.get(name__iexact="pull-up").notes, "Mine")
+        self.assertEqual(Exercise.objects.get(name__iexact="bench press").notes, "Mine")
