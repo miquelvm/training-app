@@ -34,12 +34,12 @@ training-app/
 ├── requirements-dev.txt
 ├── pyproject.toml      ruff settings only
 ├── config/             settings.py, urls.py, wsgi.py
-├── core/               login, settings page, database download, shared template tags
+├── core/               login, More, settings page, database download, shared template tags
 ├── library/            exercises, style tags
 ├── planning/           programs to planned exercises, calendar, Today
 ├── logbook/            session logs, tallies, named climbs
 ├── progress/           tests, results, charts
-├── templates/          base.html, components/, <app>/
+├── templates/          bare.html, base.html, components/, <app>/
 ├── static/             css/, js/, fonts/, icons.svg
 └── deploy/             systemd unit, update script, example environment file
 ```
@@ -100,7 +100,7 @@ Create `services.py` and `queries.py` only when needed. No repositories, base se
 
 ## Settings
 
-One `settings.py`, reading environment variables. No split settings files or settings package.
+One `settings.py`, reading environment variables. `DEBUG=1` turns on development mode; then runserver serves static files and WhiteNoise is off. No split settings files or settings package.
 
 `SECRET_KEY`, `DEBUG`, `ALLOWED_HOSTS`, `DATABASE_PATH`, `TIME_ZONE`
 

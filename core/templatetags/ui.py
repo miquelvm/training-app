@@ -1,0 +1,35 @@
+from django import template
+from django.templatetags.static import static
+from django.urls import reverse
+from django.utils.html import format_html
+
+register = template.Library()
+
+# Label, icon, URL name, and the path prefixes that belong to the item besides its own page.
+NAV_ITEMS = [
+    ("Today", "sun", "planning:today", ()),
+    ("Calendar", "calendar", "planning:calendar", ("/calendar/",)),
+    ("Plan", "layers", "planning:plan", ("/plan/",)),
+    ("Progress", "chart-line", "progress:index", ("/progress/",)),
+    ("More", "menu", "core:more", ("/settings/",)),
+]
+
+
+@register.simple_tag
+def icon(name):
+    return format_html(
+        '<svg class="icon" aria-hidden="true"><use href="{}#{}"></use></svg>',
+        static("icons.svg"),
+        name,
+    )
+
+
+@register.inclusion_tag("components/nav.html", takes_context=True)
+def nav(context):
+    path = context["request"].path
+    items = []
+    for label, icon_name, url_name, prefixes in NAV_ITEMS:
+        url = reverse(url_name)
+        is_current = path == url or path.startswith(prefixes)
+        items.append({"label": label, "icon": icon_name, "url": url, "is_current": is_current})
+    return {"items": items}

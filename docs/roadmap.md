@@ -2,14 +2,14 @@
 
 One step at a time. A step is finished when its checks pass, it runs on the Pi, and the user accepts it.
 
-**Current step: none. Preparation awaiting approval.**
+**Current step: 2. Exercises.** Step 1 is built; its Pi checks are still open.
 
 ## MVP
 
 ### 1. Foundation
 Project setup, settings, login, base template, navigation, design tokens, core components, deployment files.
-- [ ] Signed-out visitors only reach the login page
-- [ ] The five navigation destinations open on phone and desktop
+- [x] Signed-out visitors only reach the login page
+- [x] The five navigation destinations open on phone and desktop
 - [ ] Runs on the Pi and restarts after a reboot
 - [ ] Reachable on the home network and through Tailscale
 

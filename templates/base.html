@@ -1,0 +1,13 @@
+{% extends "bare.html" %}
+{% block body %}
+<a class="skip-link" href="#content">Skip to content</a>
+<div class="shell">
+  {% nav %}
+  <main class="page" id="content" tabindex="-1">
+    {% for message in messages %}
+      {% include "components/message.html" with text=message kind=message.level_tag %}
+    {% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+{% endblock %}

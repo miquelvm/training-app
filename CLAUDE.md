@@ -4,7 +4,7 @@ Personal climbing training app: plan, log, review. One user, mostly on a phone, 
 
 Django 5.2 LTS · Python 3.13 · SQLite · Django templates · HTMX · custom CSS · Chart.js on progress pages only.
 
-**Status: preparation.** Do not write application code until the user approves [docs/readiness-checklist.md](docs/readiness-checklist.md).
+**Status: building.** The current step is in [docs/roadmap.md](docs/roadmap.md).
 
 ## Rules that always apply
 

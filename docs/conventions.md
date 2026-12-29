@@ -68,7 +68,7 @@ Use Django's test runner: `python manage.py test`.
 - Use `assertNumQueries` on Today, calendar, session and progress pages.
 - UI changes also need a manual check: 360 px and 1280 px wide, keyboard only, empty state, long text and error state.
 
-Before every commit:
+Before every commit, with `DEBUG=1` set:
 
 ```
 ruff format --check . && ruff check .

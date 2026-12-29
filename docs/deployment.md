@@ -2,8 +2,6 @@
 
 Raspberry Pi 3B+, 1 GB RAM, 64 GB microSD, DietPi 64-bit (`aarch64`), Python 3.13.
 
-Files in `deploy/` are created in roadmap step 1. Until then this describes the intended setup.
-
 ## Layout on the Pi
 
 | Path | Contents |
@@ -26,15 +24,53 @@ DietPi may keep logs only in memory, so they can disappear after a reboot.
 
 ## First installation
 
-1. Install `git` and `python3-venv`.
-2. Create the user and folders, then clone the repository into `/opt/gradeually`.
-3. Create `.venv` and install `requirements.txt`.
-4. Copy `deploy/env.example` to `/etc/gradeually.env`. Set a new secret key, time zone and allowed hosts.
-5. Run `migrate`, `collectstatic` and `createsuperuser`.
-6. Enable and start the service.
-7. Open it from another device, then reboot and check again.
+Run as root on the Pi.
 
-`ALLOWED_HOSTS` needs the Pi's home network address or name and its Tailscale address or name. Give the Pi a fixed address in the router. These values stay out of the repository.
+**1. Get the app**
+
+```
+apt update && apt install -y git python3-venv curl
+useradd --system --home-dir /var/lib/gradeually --create-home --shell /usr/sbin/nologin gradeually
+chmod 750 /var/lib/gradeually
+git clone https://github.com/miquelvm/training-app.git /opt/gradeually
+cd /opt/gradeually
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+```
+
+**2. Settings**
+
+```
+install -m 640 -g gradeually deploy/env.example /etc/gradeually.env
+python3 -c 'import secrets; print(secrets.token_urlsafe(50))'
+nano /etc/gradeually.env
+```
+
+Fill in the secret key, allowed hosts and time zone.
+
+**3. Database and account**
+
+```
+set -a; source /etc/gradeually.env; set +a
+.venv/bin/python manage.py collectstatic --noinput
+runuser -u gradeually -- .venv/bin/python manage.py migrate
+runuser -u gradeually -- .venv/bin/python manage.py createsuperuser
+```
+
+**4. Service**
+
+```
+cp deploy/gradeually.service /etc/systemd/system/
+systemctl daemon-reload
+systemctl enable --now gradeually
+systemctl status gradeually
+```
+
+Open it from another device, then reboot and check again.
+
+If `deploy/gradeually.service` changes later, repeat step 4 and restart the service.
+
+`ALLOWED_HOSTS` needs `localhost`, which the update script uses, and the Pi's home network address or name and its Tailscale address or name. Give the Pi a fixed address in the router. These values stay out of the repository.
 
 ## Remote access
 
@@ -44,16 +80,16 @@ Consider disabling key expiry for the Pi in Tailscale, so access does not stop u
 
 ## Updates
 
-`deploy/update.sh` does the following and stops at the first error:
+Run `/opt/gradeually/deploy/update.sh` as root. It stops at the first error:
 
 1. Refuse to run with local changes
 2. Copy the database with SQLite's backup function; keep the last 5
 3. `git pull --ff-only`
 4. Install `requirements.txt`
-5. Stop the service, `migrate`, `collectstatic`, start the service
+5. Stop the service, `migrate`, remove expired sign-ins, `collectstatic`, start the service
 6. Request the login page and report success or failure
 
-**Undo an update:** stop the service, check out the previous commit, reinstall requirements, restore the matching database copy, then start the service. Anything logged since the update is lost.
+**Undo an update:** stop the service, check out the previous commit, reinstall requirements, restore the matching database copy (its name ends with the commit it came from), then start the service. Anything logged since the update is lost.
 
 ## Backup and restore
 

@@ -1,0 +1,21 @@
+[Unit]
+Description=Gradeually
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=gradeually
+Group=gradeually
+WorkingDirectory=/opt/gradeually
+EnvironmentFile=/etc/gradeually.env
+ExecStart=/opt/gradeually/.venv/bin/gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 2 --worker-tmp-dir /dev/shm --no-control-socket
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/gradeually
+
+[Install]
+WantedBy=multi-user.target

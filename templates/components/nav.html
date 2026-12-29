@@ -1,0 +1,13 @@
+<nav class="nav" aria-label="Main">
+  <span class="brand nav__brand">Gradeually</span>
+  <ul class="nav__list">
+    {% for item in items %}
+      <li>
+        <a class="nav__link" href="{{ item.url }}"{% if item.is_current %} aria-current="page"{% endif %}>
+          {% icon item.icon %}
+          {{ item.label }}
+        </a>
+      </li>
+    {% endfor %}
+  </ul>
+</nav>

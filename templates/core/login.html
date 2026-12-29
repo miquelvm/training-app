@@ -1,0 +1,17 @@
+{% extends "bare.html" %}
+{% block title %}Log in{% endblock %}
+{% block body %}
+<main class="solo">
+  <h1 class="brand">Gradeually</h1>
+  {% for error in form.non_field_errors %}
+    {% include "components/message.html" with text=error kind="error" %}
+  {% endfor %}
+  <form class="stack" method="post">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+    {% include "components/field.html" with field=form.username %}
+    {% include "components/field.html" with field=form.password %}
+    <button class="button button--primary">Log in</button>
+  </form>
+</main>
+{% endblock %}

@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+{% block content %}
+<a class="back-link" href="{% url 'core:more' %}">{% icon "chevron-left" %} More</a>
+<h1>Settings</h1>
+<dl class="card facts">
+  <dt>Account</dt>
+  <dd>{{ user.get_username }}</dd>
+</dl>
+{% endblock %}

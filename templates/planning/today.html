@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Today{% endblock %}
+{% block content %}
+<h1>Today</h1>
+<p class="muted"><time datetime="{{ date|date:'Y-m-d' }}">{{ date|date:"l j F" }}</time></p>
+{% include "components/empty.html" with text="No session today." %}
+{% endblock %}

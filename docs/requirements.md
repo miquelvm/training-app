@@ -40,7 +40,7 @@ Replace a written plan and paper log with one app that shows what to train today
 - **PL8** Mark a session as high intensity. The mark shows on session cards and in the week view.
 
 ### Calendar and Today
-- **CA1** Week view is the default. Month view shows session type and outcome.
+- **CA1** Week view is the default. Month view shows the outcome, and the session type where there is room.
 - **CA2** Move or skip a planned session. Other sessions stay where they are.
 - **CA3** Replace any planned session, on any day, with an outdoor session.
 - **CA4** Add a one-off session outside a program.

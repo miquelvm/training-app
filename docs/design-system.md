@@ -36,7 +36,7 @@ Defined once in `static/css/tokens.css`. Components use tokens, never raw values
 | `--accent-soft` | `#DCE8F4` | Selected background |
 | `--danger` | `#9A3330` | Errors and delete |
 
-**Outcomes** always show color, icon and label together. In the month view, use the icon with an accessible label.
+**Outcomes** always show color, icon and label together. In the month view, use the icon with an accessible label. Phones show only the icon; the session type appears from 768 px.
 
 | Outcome | Background | Text and icon | Lucide icon |
 |---|---|---|---|
@@ -117,7 +117,7 @@ Each lives in `templates/components/` with its styles in `static/css/components.
 
 - **Today:** date · today's session cards with **Log** · week strip of seven days · current mesocycle and week. Download reminder last, when due.
 - **Session:** title, date, sections, exercise rows. **Log session** is sticky.
-- **Log:** the same list, editable. "Done" on a row fills in the plan. **All as planned** marks every unanswered exercise. Then readiness, RPE, outcome, notes and **Finish**.
+- **Log:** the same list, editable. "Done" on a row fills in the plan. **All as planned** marks every unanswered exercise. Then readiness, RPE, outcome, notes and **Finish**, the only primary button; Done and Not done are secondary.
 - **Calendar week:** seven stacked days on phones, today first in view.
 - **Progress:** four links, each opening one view with one main chart.
 
@@ -144,6 +144,7 @@ Lucide, copied individually into `static/icons.svg` and used through `<use>`. 20
 
 - Colors: `#3A6EA8` first, `#C27BB0` second. Right hand is always the first, left the second. This pair was checked for color-blind separation. Never use outcome colors for ordinary series.
 - Flash and send are steps of one hue: `#35608F` flash, `#8FB3D9` send.
+- Charts are at most 480 px wide, so their text stays in proportion.
 - At most two series. For more, use separate small charts. Never two vertical axes.
 - Lines 2 px, points 8 px, grid `--sunk`. Text uses text tokens, never the series color.
 - Tapping shows exact values. Every chart has a one-line title, a legend if it has two series, and a "Show table" option.
