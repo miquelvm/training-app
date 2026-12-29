@@ -15,9 +15,10 @@ Test ─< TestResult          AppState (single row)
 
 ## library
 
-**Exercise**: `name` (unique), `kind` (strength, hang, climbing, timed), `category`, `per_hand`, `notes`, `is_archived`
+**Exercise**: `name` (unique, ignoring case), `kind` (strength, hang, climbing, timed), `category`, `per_hand`, `notes`, `is_archived`
 - Categories: fingers, pull, push, legs, core, power, endurance, technique, mobility, conditioning.
 - `kind` cannot change once the exercise is used.
+- A climbing exercise is never `per_hand`.
 
 **StyleTag**: `name` (unique). Preloaded: sloper, crimp, pinch, roof, undercling, compression, dynamic, coordination, slab.
 

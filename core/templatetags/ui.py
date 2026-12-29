@@ -11,7 +11,7 @@ NAV_ITEMS = [
     ("Calendar", "calendar", "planning:calendar", ("/calendar/",)),
     ("Plan", "layers", "planning:plan", ("/plan/",)),
     ("Progress", "chart-line", "progress:index", ("/progress/",)),
-    ("More", "menu", "core:more", ("/settings/",)),
+    ("More", "menu", "core:more", ("/exercises/", "/settings/")),
 ]
 
 

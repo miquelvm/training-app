@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}{% if exercise %}Edit exercise{% else %}New exercise{% endif %}{% endblock %}
+{% block content %}
+{% if exercise.is_archived %}
+  <a class="back-link" href="{% url 'library:exercise-archived' %}">{% icon "chevron-left" %} Archived</a>
+{% else %}
+  <a class="back-link" href="{% url 'library:exercise-list' %}">{% icon "chevron-left" %} Exercises</a>
+{% endif %}
+<h1>{% if exercise %}Edit exercise{% else %}New exercise{% endif %}</h1>
+<form class="stack" method="post">
+  {% csrf_token %}
+  {% include "components/field.html" with field=form.name %}
+  {% include "components/field.html" with field=form.kind %}
+  {% include "components/field.html" with field=form.category %}
+  {% include "components/field.html" with field=form.per_hand modifier="not-climbing" %}
+  {% include "components/field.html" with field=form.notes %}
+  <button class="button button--primary">Save</button>
+</form>
+{% if exercise %}
+  <div class="actions">
+    {% if exercise.is_archived %}
+      {% url "library:exercise-restore" exercise.pk as archive_url %}
+    {% else %}
+      {% url "library:exercise-archive" exercise.pk as archive_url %}
+    {% endif %}
+    <form method="post" action="{{ archive_url }}">
+      {% csrf_token %}
+      <button class="button">{% if exercise.is_archived %}Restore{% else %}Archive{% endif %}</button>
+    </form>
+    {% url "library:exercise-delete" exercise.pk as delete_url %}
+    {% include "components/delete.html" with url=delete_url name=form.initial.name %}
+  </div>
+{% endif %}
+{% endblock %}

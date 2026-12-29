@@ -46,6 +46,8 @@ a {
 }
 
 input,
+select,
+textarea,
 button {
   font: inherit;
   color: inherit;
@@ -95,8 +97,10 @@ main:focus {
 
 /* Layout */
 
-.shell {
+:root {
   --nav-height: calc(4rem + env(safe-area-inset-bottom));
+  /* Keeps focused controls clear of the bottom bar. */
+  scroll-padding-bottom: calc(var(--nav-height) + var(--space-4));
 }
 
 .page {
@@ -122,6 +126,20 @@ main:focus {
 .solo > form,
 .solo > .message {
   width: 100%;
+}
+
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.section {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
 }
 
 .stack {

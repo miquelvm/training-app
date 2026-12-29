@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}{% if archived %}Archived{% else %}Exercises{% endif %}{% endblock %}
+{% block content %}
+{% if archived %}
+  <a class="back-link" href="{% url 'library:exercise-list' %}">{% icon "chevron-left" %} Exercises</a>
+  <h1>Archived</h1>
+{% else %}
+  <a class="back-link" href="{% url 'core:more' %}">{% icon "chevron-left" %} More</a>
+  <div class="page-head">
+    <h1>Exercises</h1>
+    <a class="button button--primary" href="{% url 'library:exercise-new' %}">Add exercise</a>
+  </div>
+{% endif %}
+{% for category, exercises in groups %}
+  <section class="section">
+    <h2>{{ category }}</h2>
+    <ul class="card link-list">
+      {% for exercise in exercises %}
+        <li>
+          <a class="link-list__item" href="{% url 'library:exercise-edit' exercise.pk %}">
+            {{ exercise.name }}
+            <span class="link-list__meta">{{ exercise.get_kind_display }}</span>
+          </a>
+        </li>
+      {% endfor %}
+    </ul>
+  </section>
+{% empty %}
+  {% if archived %}
+    {% include "components/empty.html" with text="No archived exercises." %}
+  {% else %}
+    {% include "components/empty.html" with text="No exercises." %}
+  {% endif %}
+{% endfor %}
+{% if not archived %}
+  <a class="back-link" href="{% url 'library:exercise-archived' %}">Archived</a>
+{% endif %}
+{% endblock %}

@@ -98,7 +98,7 @@ Each lives in `templates/components/` with its styles in `static/css/components.
 | Component | Rules |
 |---|---|
 | **Button** | Primary: accent fill, one per screen. Secondary: surface with control border. Quiet: text only. Danger: danger text, filled only in the confirm dialog. 48 px high |
-| **Field** | Visible label above, unit inside at the end, error below. Never use a placeholder as a label |
+| **Field** | Visible label above, unit inside at the end, error below. Never use a placeholder as a label. A checkbox sits before its label |
 | **Number field** | Minus and plus buttons around the value. `inputmode="decimal"` for loads, `numeric` for counts. Steps: 1 rep, 1.25 kg. Typing any value is allowed |
 | **Scale** | Readiness 1–5 and RPE 1–10 as radio buttons. RPE wraps to two rows of five |
 | **Outcome picker** | Four radio tiles, two by two, with icon and label |
@@ -109,7 +109,7 @@ Each lives in `templates/components/` with its styles in `static/css/components.
 | **Grade tally** | One row per grade in the planned range. Flash, Send and Fail buttons add 1; tapping the number edits it. "Add grade" for others |
 | **Badge** | Short status with text. Not clickable |
 | **Table** | Desktop and chart data only. Numbers right-aligned |
-| **Dialog** | Native `<dialog>`. Bottom sheet on phones, centered on desktop. Confirms destructive actions only |
+| **Dialog** | Native `<dialog>`. Bottom sheet on phones, centered on desktop. Confirms destructive actions only. Opened with `command` and `commandfor`, no JavaScript |
 | **Message** | One line above the content. Success clears after 4 s; errors stay |
 | **Menu** | Secondary actions such as Move, Skip, Replace with outdoor, Duplicate, Delete |
 

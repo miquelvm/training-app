@@ -2,7 +2,7 @@
 
 One step at a time. A step is finished when its checks pass, it runs on the Pi, and the user accepts it.
 
-**Current step: 2. Exercises.** Step 1 is built; its Pi checks are still open.
+**Current step: 2. Exercises.** Steps 1 and 2 are built; the Pi checks are still open.
 
 ## MVP
 
@@ -14,15 +14,17 @@ Project setup, settings, login, base template, navigation, design tokens, core c
 - [ ] Reachable on the home network and through Tailscale
 
 ### 2. Exercises (EX1–EX4)
-- [ ] The preloaded list appears after migration
-- [ ] Each type shows only its own fields
-- [ ] A used exercise can be archived but not deleted
+- [x] The preloaded list appears after migration
+- [x] "Per hand" is offered for every type except climbing
+- [x] An exercise can be archived, restored and deleted
 
 ### 3. Planning (PL1–PL8)
 - [ ] A 28-week program with four mesocycles can be created
 - [ ] An 8-week mesocycle can be filled from one week in a single action
 - [ ] A duplicated week can be edited without affecting the original
 - [ ] Editing a reusable session changes no existing plan
+- [ ] Each exercise type shows only its own fields
+- [ ] A used exercise can be archived but not deleted, and its type is locked
 
 ### 4. Calendar and Today (CA1–CA5)
 - [ ] Moving a session changes only that session
@@ -34,6 +36,7 @@ Project setup, settings, login, base template, navigation, design tokens, core c
 - [ ] Leaving and returning to a partial log loses nothing
 - [ ] Plan and actual values can be compared after completion
 - [ ] The paper log is no longer needed
+- [ ] Style tags are preloaded
 
 ### 6. Tests and progress (TE1–TE3, PR1–PR4)
 - [ ] Past results can be entered with their original dates

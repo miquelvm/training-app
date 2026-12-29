@@ -1,5 +1,12 @@
-<div class="field">
+{% if field.widget_type == "checkbox" %}
+<div class="field field--check{% if modifier %} field--{{ modifier }}{% endif %}">
+  {{ field }}
+  {{ field.label_tag }}
+</div>
+{% else %}
+<div class="field{% if modifier %} field--{{ modifier }}{% endif %}">
   {{ field.label_tag }}
   {{ field }}
   {{ field.errors }}
 </div>
+{% endif %}
