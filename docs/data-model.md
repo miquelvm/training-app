@@ -1,0 +1,118 @@
+# Data model
+
+Field lists here are the source of truth until the models exist. After that, update both together.
+
+```
+Program ─< Mesocycle ─< Week ─< Session ─< Section ─< PlannedExercise >─ Exercise
+                                  │                         │
+                                  └── SessionLog ─< ExerciseLog ─< SetLog
+                                          │             ├────< ClimbTally
+                                          │             └──── StyleTag (many-to-many)
+                                          └─< ClimbAttempt >─ NamedClimb
+
+Test ─< TestResult          AppState (single row)
+```
+
+## library
+
+**Exercise**: `name` (unique), `kind` (strength, hang, climbing, timed), `category`, `per_hand`, `notes`, `is_archived`
+- Categories: fingers, pull, push, legs, core, power, endurance, technique, mobility, conditioning.
+- `kind` cannot change once the exercise is used.
+
+**StyleTag**: `name` (unique). Preloaded: sloper, crimp, pinch, roof, undercling, compression, dynamic, coordination, slab.
+
+## planning
+
+**Program**: `name`, `goal`, `start_date` (a Monday), `notes`
+- The current program is the one whose weeks include today. There is no "active" flag.
+
+**Mesocycle**: `program`, `position`, `name`, `focus`, `notes`
+
+**Week**: `mesocycle`, `position`, `start_date` (a Monday), `label`, `is_deload`
+- Inserting or removing a week moves later weeks and their planned sessions by 7 days, after confirmation.
+- This is refused if a later week has a logged session.
+
+**Session**: `week` (optional), `is_reusable`, `date`, `position`, `title`, `kind`, `is_high`, `status`, `replaces` (optional, one-to-one to Session), `notes`
+- `kind`: climbing, fingers, strength, mixed, mobility, test, outdoor.
+- `is_high` marks a high-intensity session. It is a label only and triggers no warning.
+- `status`: planned, skipped, replaced. **Done is not a status**: a session is done when its log has `completed_at`.
+- Reusable sessions have no week and no date. All others need a date. Enforce with a check constraint.
+- A one-off session has a date but no week.
+- Moving a session changes `date` only. It still belongs to its original week.
+
+**Section**: `session`, `position`, `name`, `rounds` (default 1), `notes`
+
+**PlannedExercise**: `section`, `position`, `exercise`, `notes`, `target_note`, plus the fields for its kind:
+
+| Kind | Fields |
+|---|---|
+| Strength | `sets`, `reps`, `load_kg`, `load_left_kg`, `target_rpe`, `set_rest_s` |
+| Hang | `sets`, `reps`, `work_s`, `rep_rest_s`, `set_rest_s`, `load_kg`, `load_left_kg`, `grip`, `edge_mm` |
+| Climbing | `sets` (rounds), `problems` (per round), `duration_min`, `grade_min`, `grade_max`, `wall`, `work_s`, `rep_rest_s`, `set_rest_s` |
+| Timed | `sets`, `work_s`, `duration_min`, `set_rest_s` |
+
+- All of these are optional columns in one table. The form shows and validates the ones for its kind.
+- `load_left_kg` is only for per-hand exercises when the left load differs.
+- Numbers hold one value, used to prefill the log. `target_note` holds what a number cannot: "up to 6 sets, 7–10 s, 90–95%" or "3–4 tries". It is shown beside the numbers.
+- Planned sets = `sets` × section `rounds`. With no `sets`, "Done" creates no set rows. This suits prehab, mobility and drills.
+- `work_s` and `rep_rest_s` on climbing cover on-the-wall intervals, such as 30 s on / 30 s off.
+- Rules that always apply to an exercise go in `Exercise.notes`; stop rules for one session go in `PlannedExercise.notes`. Both are shown in the session.
+
+## logbook
+
+**SessionLog**: `session` (one-to-one), `readiness` 1–5, `rpe` 1–10, `outcome` (great, ok, bad, injured), `injury_area`, `notes`, `completed_at`
+- No `completed_at` means a partial log. Completing requires an outcome; readiness and RPE stay optional.
+- `completed_at` is internal. It is not a training time and is not shown.
+
+**ExerciseLog**: `session_log`, `planned_exercise` (optional), `exercise`, `position`, `done` (yes, no, or not answered), `notes`, `styles`
+- No `planned_exercise` means it was added while logging.
+
+**SetLog**: `exercise_log`, `number`, `side` (both, left, right), `reps`, `seconds`, `load_kg`, `rpe`
+- Unique per exercise log, number and side.
+
+**ClimbTally**: `exercise_log`, `grade` 0–17, `flashes`, `sends`, `failed_tries`
+- Unique per exercise log and grade.
+- `flashes`: sent first try. `sends`: sent after more than one try, **excluding flashes**. `failed_tries`: every try that did not send.
+
+**NamedClimb**: `name`, `kind` (project, benchmark), `grade`, `place`, `notes`
+
+**ClimbAttempt**: `named_climb`, `session_log`, `tries`, `sent`. Unique per climb and session log.
+
+**Total sends per grade** = tally flashes + tally sends + sent climb attempts. A climb attempt sent with `tries` = 1 counts as a flash. A named climb is therefore not tallied as well, and the log screen says "Not in tally" beside it.
+
+## progress
+
+**Test**: `name`, `protocol`, `unit`, `grip`, `per_hand`, `show_bodyweight_percent`, `percent_of` (optional, another Test), `is_archived`
+- One test gives one number. RFD is two tests: 20–80% and 0–200 ms.
+- `percent_of` uses the other test's latest result on or before the same date, for the same side if both have sides.
+
+**TestResult**: `test`, `date`, `side`, `value`, `bodyweight_kg`, `notes`. Unique per test, date and side.
+
+Nothing calculated is stored. Percentages, totals and chart data come from queries.
+
+## core
+
+**AppState**: `last_download_at`. One row.
+
+## Rules
+
+- **Copying:** one service copies a session with its sections and planned exercises. Reusable sessions, duplicated sessions and duplicated weeks all use it. Duplicating a week can fill several weeks of the mesocycle at once. Weeks that already have sessions are not overwritten. Logs are never copied.
+- **History:** a completed session's plan is read-only. To correct it, reopen the log first. Editing any other session cannot affect it.
+- **Outdoor replacement:** in one transaction, mark the original `replaced` and create an `outdoor` session on the same date and week, containing one climbing exercise. Undo is possible until the new session has a log.
+- **Deleting:** `PROTECT` from exercises, tests and named climbs that are in use, and from sessions with a log. `CASCADE` inside a plan and inside a log. A program with any log cannot be deleted.
+
+## Database conventions
+
+- Loads, test values and bodyweight are `DecimalField(max_digits=6, decimal_places=2)`. Never floats.
+- Choices use `TextChoices`. Text fields use `blank=True` with an empty string, never null.
+- Ordered children have `position` starting at 1. A service renumbers them on reorder. No unique constraint: SQLite cannot defer it, so swapping two items would fail.
+- Put ranges and uniqueness in database constraints as well as forms.
+- Index `Session.date`. Foreign keys are indexed already. Add others only for a measured slow query.
+
+## Migrations
+
+- One focused migration per change, with a readable name: `0004_session_replaces.py`.
+- Never edit a migration that has run on the Pi. Add a new one.
+- Keep schema and data changes in separate migrations. Data migrations need a reverse function, or `noop` with a reason.
+- Preloaded exercises and tags use a data migration that skips existing names.
+- Removing or renaming a column requires user approval and a tested copy of real-shaped data.

@@ -1,0 +1,164 @@
+# Design system
+
+## Character
+
+Chalk and rock: warm stone, soft pastels, calm type, plenty of space. It should feel like a well-kept notebook, not an admin panel.
+
+- One main action per screen.
+- Space and type create structure. Use borders sparingly and shadows only on dialogs.
+- Color means something: blue is interactive, outcome colors are outcomes. Everything else is stone.
+- No gradients, textures, illustrations, emoji or decorative icons.
+- The brand is the word **Gradeually** in weight 650. There is no logo.
+
+## Words
+
+- Labels are one to three words: "Log session", "Move", "Skip".
+- No welcome text, motivational lines, or subtitles that restate the title.
+- Help text only where a wrong entry is likely.
+- Empty states: one short sentence and one action. "No session today." · **Add session**
+- Sentence case. No exclamation marks. Same word for the same thing: see [Terms](requirements.md#terms).
+
+## Color
+
+Defined once in `static/css/tokens.css`. Components use tokens, never raw values.
+
+| Token | Value | Use |
+|---|---|---|
+| `--bg` | `#F7F4EF` | Page |
+| `--surface` | `#FFFDFA` | Cards, inputs, dialogs, bars |
+| `--sunk` | `#EEE8DF` | Planned values, inactive segments, chart grid |
+| `--line` | `#DED6CA` | Dividers. Decorative only |
+| `--control` | `#8A8072` | Input and button borders |
+| `--text` | `#2F2B26` | Main text |
+| `--muted` | `#655D54` | Secondary text |
+| `--accent` | `#35608F` | Main buttons, links, selected, focus |
+| `--accent-strong` | `#294D75` | Pressed, text on soft accent |
+| `--accent-soft` | `#DCE8F4` | Selected background |
+| `--danger` | `#9A3330` | Errors and delete |
+
+**Outcomes** always show color, icon and label together. In the month view, use the icon with an accessible label.
+
+| Outcome | Background | Text and icon | Lucide icon |
+|---|---|---|---|
+| Great | `#D3E8D3` | `#2B6238` | `sparkles` |
+| OK | `#F6E7B4` | `#6E5200` | `check` |
+| Bad | `#F5D2CD` | `#8F2F2B` | `trending-down` |
+| Injured | `#2A2724` | `#FFFDFA` | `bandage` |
+
+Text pairs above were checked at 4.5:1 or better, and `--control` at 3:1 or better. Recheck when changing a value. Never use pastel for text.
+
+Skipped and replaced sessions use `--sunk`, `--muted` and a text label, not an outcome color.
+
+## Type
+
+Hanken Grotesk, variable weight, Latin subset, stored in the repository as WOFF2 (about 34 KB) with its license. Fallback: `system-ui, sans-serif`. Its digits are equal width, so numbers align.
+
+| Token | Size / line | Weight | Use |
+|---|---|---|---|
+| `--type-title` | 26 / 32 px | 650 | Screen title |
+| `--type-heading` | 19 / 26 px | 600 | Section |
+| `--type-body` | 16 / 24 px | 400 | Text, inputs |
+| `--type-label` | 14 / 20 px | 500 | Labels, metadata |
+| `--type-value` | 22 / 28 px | 600 | Loads, reps, results |
+
+Define sizes in `rem`. Nothing below 14 px. Inputs are never below 16 px.
+
+## Space and shape
+
+- Spacing: 4, 8, 12, 16, 24, 32, 48 px as `--space-1` to `--space-7`.
+- Page margin 16 px, 24 px from 768 px. Between cards 12 px, between sections 32 px.
+- Radius: 8 px controls, 14 px cards and dialogs, full for badges.
+- Touch targets: at least 48 × 48 px, with 8 px between them.
+
+## Layout
+
+| Width | Layout |
+|---|---|
+| Under 768 px | One column, bottom bar. The base styles |
+| 768 px and up | One column, 720 px maximum, bottom bar |
+| 1024 px and up | 220 px sidebar, content up to 1040 px. Week view uses seven columns |
+
+- Write base styles for phones and add `min-width` queries. Only these two breakpoints.
+- No sideways page scrolling. Wide tables become stacked rows on phones; only charts may scroll inside their own container.
+- Keep the main action within thumb reach. Sticky actions sit above the bottom bar.
+- Respect `env(safe-area-inset-bottom)`.
+
+## Navigation
+
+Bottom bar, icon and label: **Today** `sun` · **Calendar** `calendar` · **Plan** `layers` · **Progress** `chart-line` · **More** `menu`
+
+- More: Exercises, Climbs, Tests, Settings.
+- Inner screens have a back link naming the parent: "‹ Week 3".
+- Mark the current item with `aria-current="page"`, accent color and a soft accent background.
+
+## Components
+
+Each lives in `templates/components/` with its styles in `static/css/components.css`. Reuse or extend before creating one.
+
+| Component | Rules |
+|---|---|
+| **Button** | Primary: accent fill, one per screen. Secondary: surface with control border. Quiet: text only. Danger: danger text, filled only in the confirm dialog. 48 px high |
+| **Field** | Visible label above, unit inside at the end, error below. Never use a placeholder as a label |
+| **Number field** | Minus and plus buttons around the value. `inputmode="decimal"` for loads, `numeric` for counts. Steps: 1 rep, 1.25 kg. Typing any value is allowed |
+| **Scale** | Readiness 1–5 and RPE 1–10 as radio buttons. RPE wraps to two rows of five |
+| **Outcome picker** | Four radio tiles, two by two, with icon and label |
+| **Card** | Surface, 14 px radius, 16 px padding, no shadow. Never put a card inside a card |
+| **Session card** | Title, type, "High" badge if marked, status or outcome. Whole card opens the session |
+| **Exercise row** | Closed: name, planned summary ("4 × 6 · 60 kg"), target note, done state. Open: sets and notes |
+| **Set row** | Planned value muted, actual value prominent. Per-hand sets show Left and Right |
+| **Grade tally** | One row per grade in the planned range. Flash, Send and Fail buttons add 1; tapping the number edits it. "Add grade" for others |
+| **Badge** | Short status with text. Not clickable |
+| **Table** | Desktop and chart data only. Numbers right-aligned |
+| **Dialog** | Native `<dialog>`. Bottom sheet on phones, centered on desktop. Confirms destructive actions only |
+| **Message** | One line above the content. Success clears after 4 s; errors stay |
+| **Menu** | Secondary actions such as Move, Skip, Replace with outdoor, Duplicate, Delete |
+
+## Key screens
+
+- **Today:** date · today's session cards with **Log** · week strip of seven days · current mesocycle and week. Download reminder last, when due.
+- **Session:** title, date, sections, exercise rows. **Log session** is sticky.
+- **Log:** the same list, editable. "Done" on a row fills in the plan. **All as planned** marks every unanswered exercise. Then readiness, RPE, outcome, notes and **Finish**.
+- **Calendar week:** seven stacked days on phones, today first in view.
+- **Progress:** four links, each opening one view with one main chart.
+
+## Interaction
+
+| State | Treatment |
+|---|---|
+| Focus | 3 px accent outline, 2 px offset. Never removed |
+| Pressed | Darker fill, immediately |
+| Saving | Small "Saving", only after 300 ms |
+| Saved | "Saved" beside the row, 2 s |
+| Failed | "Not saved" and **Retry**. The entered value stays |
+| Disabled | Avoid it. Allow the action and explain the problem |
+
+- Prefer undo to confirmation. Confirm only deleting and moving later weeks.
+- Reorder with Up and Down buttons.
+- Motion: 150 ms, opacity and small movement only. None with `prefers-reduced-motion`.
+
+## Icons
+
+Lucide, copied individually into `static/icons.svg` and used through `<use>`. 20 px in text, 24 px in navigation, 1.75 px stroke, `currentColor`. An icon without visible text needs an accessible name.
+
+## Charts
+
+- Colors: `#3A6EA8` first, `#C27BB0` second. Right hand is always the first, left the second. This pair was checked for color-blind separation. Never use outcome colors for ordinary series.
+- Flash and send are steps of one hue: `#35608F` flash, `#8FB3D9` send.
+- At most two series. For more, use separate small charts. Never two vertical axes.
+- Lines 2 px, points 8 px, grid `--sunk`. Text uses text tokens, never the series color.
+- Tapping shows exact values. Every chart has a one-line title, a legend if it has two series, and a "Show table" option.
+- With fewer than two points, show the value instead of a chart.
+
+## Accessibility
+
+- WCAG 2.2 AA. Semantic HTML first; ARIA only where HTML has no equivalent.
+- Everything works by keyboard, in visual order. After an HTMX update, focus stays in place; after a failed form, it moves to the first error.
+- Announce save results through a polite live region.
+- Never rely on color alone. Must work at 200% zoom.
+
+## Implementation
+
+- CSS files: `tokens.css`, `base.css`, `components.css`, plus `pages/<name>.css` only for a real one-off.
+- Class names: `.set-row`, `.set-row__value`, `.set-row--done`. No IDs, inline styles or `!important`. Nesting at most one level.
+- JavaScript: plain modules in `static/js/`, one per behavior, attached through `data-` attributes. No inline scripts. Use HTML or CSS first.
+- Pass chart data with `json_script`.

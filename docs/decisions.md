@@ -1,0 +1,34 @@
+# Decisions
+
+Newest last. Do not rewrite an entry: add a new one that replaces it, and mark the old one "Replaced by D-xx".
+
+**Agreed** = chosen by the user. **Proposed** = chosen while writing the docs, awaiting the user's review.
+
+| ID | Decision | Reason | Rejected | State |
+|---|---|---|---|---|
+| D-01 | Django monolith with SQLite | One user, 1 GB RAM | Separate API or services | Agreed |
+| D-02 | Django 5.2 LTS | Supports Python 3.13, maintained until April 2028 | Newer non-LTS releases | Agreed |
+| D-03 | Templates, HTMX, custom CSS; no build step | Light, simple, distinctive | Tailwind, JavaScript frameworks | Agreed |
+| D-04 | Gunicorn, WhiteNoise and systemd on the Pi | Light and easy to maintain | Docker, nginx | Agreed |
+| D-05 | Tailscale for remote access, plain HTTP | Encrypted remotely, no open ports | Self-managed WireGuard, HTTPS | Agreed |
+| D-06 | One account, 90-day sign-in | Protection with little friction | No login | Agreed |
+| D-07 | Manual download, 30-day reminder, copy before updates | User prefers no automatic backups | Nightly off-device backup | Agreed |
+| D-08 | Program above mesocycles | Groups and compares full cycles | Standalone mesocycles | Agreed |
+| D-09 | Reusable sessions are copied | Protects history and future weeks | Live links | Agreed |
+| D-10 | Four fixed exercise types | Short forms, reliable statistics | One long form, custom fields | Agreed |
+| D-11 | Loads entered in kg by the user | Simplicity | Calculated from tests | Agreed |
+| D-12 | Tally per grade, optional named climbs | Fast, still useful | Logging every climb | Agreed |
+| D-13 | No timers, live tracking or session times | Logged afterwards; another app does timing | Built-in timers | Agreed |
+| D-14 | Light pastel theme, chalk and rock, blue accent | User preference; blue stays distinct from outcomes | Dark theme | Agreed |
+| D-15 | Working name "Gradeually" | User's choice for now | | Agreed |
+| D-16 | Five Django apps with one-way imports | Clear boundaries without many small apps | One app, or one per model | Agreed |
+| D-17 | Planned fields in one table, validated by type | Simple queries and copying | A table per type, JSON | Agreed |
+| D-18 | Reusable and scheduled sessions share a table | One editor and one copy function | Separate template tables | Agreed |
+| D-19 | "Done" comes from the log, not a session status | Two sources could disagree | A done status | Agreed |
+| D-20 | Completed plans are read-only until reopened | Keeps planned-versus-actual reliable | Snapshot of the plan in each log | Agreed |
+| D-21 | Hanken Grotesk, stored locally | Character for 34 KB; equal-width digits | System font | Agreed |
+| D-22 | Django's test runner and plain helpers | No extra packages | pytest, factory packages | Agreed |
+| D-23 | Admin only in development | Less exposed; the app covers daily use | Admin on the Pi | Agreed |
+| D-24 | One number per planned field, plus a target note for ranges | Prefills the log without doubling every field | Minimum and maximum for each field | Agreed |
+| D-25 | High-intensity mark on sessions, without warnings | Plans use it; warnings stay out of the MVP | Mark in the title | Agreed |
+| D-26 | Fill several weeks from one | A mesocycle mostly repeats one week | Duplicating one week at a time | Agreed |
