@@ -40,3 +40,7 @@ class Exercise(models.Model):
 
     def __str__(self):
         return self.name
+
+    @property
+    def is_used(self):
+        return self.planned_exercises.exists()

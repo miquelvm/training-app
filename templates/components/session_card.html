@@ -1,0 +1,7 @@
+<a class="card session-card" href="{% url 'planning:session-edit' session.pk %}">
+  <span class="session-card__title">{{ session.title }}</span>
+  <span class="badges">
+    <span class="muted">{{ session.get_kind_display }}</span>
+    {% if session.is_high %}<span class="badge badge--accent">High</span>{% endif %}
+  </span>
+</a>

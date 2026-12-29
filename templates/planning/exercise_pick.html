@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Add exercise{% endblock %}
+{% block content %}
+{% include "components/back.html" %}
+<h1>Add exercise</h1>
+<p class="muted">{{ section.name }}</p>
+{% for category, exercises in groups %}
+  <details class="card fold">
+    <summary class="fold__head">
+      <span class="fold__title">{{ category }}</span>
+      <span class="label">{{ exercises|length }}</span>
+      {% icon "chevron-down" %}
+    </summary>
+    <ul class="link-list">
+      {% for exercise in exercises %}
+        <li>
+          <a class="link-list__item" href="{% url 'planning:planned-new' section.pk exercise.pk %}">
+            {{ exercise.name }}
+            <span class="link-list__meta">{{ exercise.get_kind_display }}</span>
+          </a>
+        </li>
+      {% endfor %}
+    </ul>
+  </details>
+{% empty %}
+  {% include "components/empty.html" with text="No exercises." %}
+{% endfor %}
+{% endblock %}

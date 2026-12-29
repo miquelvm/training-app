@@ -27,8 +27,10 @@
       {% csrf_token %}
       <button class="button">{% if exercise.is_archived %}Restore{% else %}Archive{% endif %}</button>
     </form>
-    {% url "library:exercise-delete" exercise.pk as delete_url %}
-    {% include "components/delete.html" with url=delete_url name=form.initial.name %}
+    {% if not exercise.is_used %}
+      {% url "library:exercise-delete" exercise.pk as delete_url %}
+      {% include "components/confirm.html" with url=delete_url label="Delete" title="Delete "|add:form.initial.name|add:"?" %}
+    {% endif %}
   </div>
 {% endif %}
 {% endblock %}

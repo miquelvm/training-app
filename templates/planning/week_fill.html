@@ -1,0 +1,8 @@
+{% extends "planning/form.html" %}
+{% block form %}
+{% if form.fields.weeks.queryset %}
+  {{ block.super }}
+{% else %}
+  {% include "components/empty.html" with text="No empty weeks." %}
+{% endif %}
+{% endblock %}

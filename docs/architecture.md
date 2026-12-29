@@ -15,7 +15,7 @@ Phone / desktop ── home network or Tailscale ──> Gunicorn ── Django 
 | gunicorn | Application server |
 | whitenoise | Static files |
 | ruff (development only) | Lint and format |
-| htmx 2.x, one file in the repository | Partial page updates |
+| htmx 2.0.11, one file in the repository | Partial page updates |
 | Chart.js 4.x, one file in the repository | Charts, loaded only on progress pages |
 
 Nothing loads from a CDN. Adding anything needs approval: see [conventions.md](conventions.md#dependencies).

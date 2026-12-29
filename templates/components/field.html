@@ -3,10 +3,31 @@
   {{ field }}
   {{ field.label_tag }}
 </div>
+{% elif field.widget_type == "checkboxselectmultiple" %}
+<fieldset class="field">
+  <legend>{{ field.label }}</legend>
+  {% for option in field %}
+    <div class="field field--check">
+      {{ option.tag }}
+      <label for="{{ option.id_for_label }}">{{ option.choice_label }}</label>
+    </div>
+  {% endfor %}
+  {{ field.errors }}
+</fieldset>
 {% else %}
-<div class="field{% if modifier %} field--{{ modifier }}{% endif %}">
+<div class="field{% if modifier %} field--{{ modifier }}{% endif %}{% if field.field.half_width %} field--half{% endif %}">
   {{ field.label_tag }}
-  {{ field }}
+  {% if field.widget_type == "number" %}
+    <div class="number">
+      <button class="number__step" type="button" data-step-by="-1" aria-label="Less: {{ field.label }}">{% icon "minus" %}</button>
+      {{ field }}
+      {% if field.field.unit %}<span class="number__unit">{{ field.field.unit }}</span>{% endif %}
+      <button class="number__step" type="button" data-step-by="1" aria-label="More: {{ field.label }}">{% icon "plus" %}</button>
+    </div>
+  {% else %}
+    {{ field }}
+  {% endif %}
+  {% if field.help_text %}<p class="field__help" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</p>{% endif %}
   {{ field.errors }}
 </div>
 {% endif %}

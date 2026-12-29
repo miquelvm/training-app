@@ -133,6 +133,12 @@
   background: color-mix(in srgb, var(--danger), var(--text) 30%);
 }
 
+.button--icon {
+  flex: none;
+  width: var(--touch);
+  padding: 0;
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;
@@ -146,8 +152,25 @@
   gap: var(--space-1);
 }
 
-.field label {
+.field :is(label, legend) {
   font: var(--type-label);
+}
+
+fieldset.field {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+
+.field__help {
+  color: var(--muted);
+  font: var(--type-label);
+}
+
+.field :is(input, select):disabled {
+  background: var(--sunk);
+  color: var(--text);
+  opacity: 1;
 }
 
 .field :is(input, select, textarea) {
@@ -195,6 +218,101 @@ form:has([value="climbing"]:checked) .field--not-climbing {
   font: var(--type-label);
 }
 
+.form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4) var(--space-2);
+  max-width: 45rem;
+}
+
+.form > * {
+  grid-column: 1 / -1;
+}
+
+.form > .field--half {
+  grid-column: auto;
+}
+
+/* Number field */
+
+.number {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--control);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+}
+
+.number:has([aria-invalid="true"]) {
+  border-color: var(--danger);
+}
+
+.number:focus-within:has(input:focus-visible) {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.number input {
+  flex: 1;
+  min-width: 0;
+  padding-inline: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  font: var(--type-value);
+  text-align: center;
+  appearance: textfield;
+}
+
+.number input::-webkit-inner-spin-button {
+  appearance: none;
+}
+
+.number__unit {
+  color: var(--muted);
+  font: var(--type-label);
+}
+
+.number__step {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--touch);
+  height: var(--touch);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  cursor: pointer;
+}
+
+.number__step:active {
+  background: var(--sunk);
+}
+
+/* Badge */
+
+.badge {
+  flex: none;
+  padding: 0.125rem 0.625rem;
+  border-radius: 99px;
+  background: var(--sunk);
+  color: var(--muted);
+  font: var(--type-label);
+}
+
+.badge--accent {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  align-items: center;
+}
+
 /* Card */
 
 .card {
@@ -216,6 +334,19 @@ form:has([value="climbing"]:checked) .field--not-climbing {
   text-decoration: none;
 }
 
+button.link-list__item {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.link-list__item[aria-current] {
+  font-weight: 600;
+}
+
 .link-list__meta {
   flex: none;
   margin-left: auto;
@@ -225,6 +356,126 @@ form:has([value="climbing"]:checked) .field--not-climbing {
 
 .link-list li + li {
   border-top: 1px solid var(--line);
+}
+
+.session-card {
+  display: grid;
+  gap: var(--space-1);
+  color: inherit;
+  text-decoration: none;
+}
+
+.session-card:active {
+  background: var(--sunk);
+}
+
+.session-card__title {
+  font-weight: 600;
+}
+
+/* A card that opens */
+
+.fold[open] {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.fold__head {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-height: var(--touch);
+  margin: calc(-1 * var(--space-2)) 0;
+  cursor: pointer;
+  list-style: none;
+}
+
+.fold__head::-webkit-details-marker {
+  display: none;
+}
+
+.fold__head > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.fold__title {
+  display: block;
+  font-weight: 600;
+}
+
+.fold[open] .fold__head > .icon {
+  transform: rotate(180deg);
+}
+
+/* Exercise row */
+
+.exercise-row {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.exercise-row__main {
+  display: grid;
+  flex: 1;
+  align-content: center;
+  min-width: 0;
+  min-height: var(--touch);
+  padding-block: var(--space-2);
+  color: inherit;
+  text-decoration: none;
+}
+
+.exercise-row__name {
+  font-weight: 600;
+}
+
+.exercise-row--head .exercise-row__main {
+  padding-block: 0;
+}
+
+.move {
+  display: none;
+  flex: none;
+  gap: var(--space-2);
+}
+
+.reorder:has(.reorder__toggle:checked) .move {
+  display: flex;
+}
+
+/* Week */
+
+.week {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.day {
+  display: grid;
+  gap: var(--space-2);
+  align-content: start;
+}
+
+.day__name {
+  color: var(--muted);
+  font: var(--type-label);
+}
+
+.day--today .day__name {
+  color: var(--accent-strong);
+}
+
+@media (min-width: 64rem) {
+  .week {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: var(--space-2);
+  }
+
+  .day .card {
+    padding: var(--space-3);
+  }
 }
 
 .facts dt {

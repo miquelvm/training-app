@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block scripts %}<script type="module" src="{% static 'js/number-field.js' %}"></script>{% endblock %}
+{% block content %}
+{% include "components/back.html" %}
+<h1>{{ title }}</h1>
+{% block intro %}{% endblock %}
+{% for error in form.non_field_errors %}
+  {% include "components/message.html" with text=error kind="error" %}
+{% endfor %}
+{% block form %}
+<form class="form" method="post">
+  {% csrf_token %}
+  {% for field in form %}
+    {% include "components/field.html" %}
+  {% endfor %}
+  <button class="button button--primary">{{ save|default:"Save" }}</button>
+</form>
+{% endblock %}
+{% block actions %}{% endblock %}
+{% endblock %}

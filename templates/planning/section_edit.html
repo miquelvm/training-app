@@ -1,0 +1,7 @@
+{% extends "planning/form.html" %}
+{% block actions %}
+<div class="actions">
+  {% url "planning:section-delete" section.pk as url %}
+  {% include "components/confirm.html" with label="Delete" title="Delete "|add:form.initial.name|add:"?" text="Deletes its exercises." %}
+</div>
+{% endblock %}

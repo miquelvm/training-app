@@ -1,4 +1,5 @@
 from django.contrib import messages
+from django.db.models import ProtectedError
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
@@ -39,6 +40,11 @@ def exercise_set_archived(request, pk, archived):
 
 @require_POST
 def exercise_delete(request, pk):
-    get_object_or_404(Exercise, pk=pk).delete()
+    exercise = get_object_or_404(Exercise, pk=pk)
+    try:
+        exercise.delete()
+    except ProtectedError:
+        messages.error(request, "Used in a plan. Archive it instead.")
+        return redirect("library:exercise-edit", pk)
     messages.success(request, "Exercise deleted.")
     return redirect("library:exercise-list")

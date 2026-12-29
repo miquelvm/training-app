@@ -9,7 +9,7 @@ register = template.Library()
 NAV_ITEMS = [
     ("Today", "sun", "planning:today", ()),
     ("Calendar", "calendar", "planning:calendar", ("/calendar/",)),
-    ("Plan", "layers", "planning:plan", ("/plan/",)),
+    ("Plan", "layers", "planning:plan", ("/plan/", "/sessions/")),
     ("Progress", "chart-line", "progress:index", ("/progress/",)),
     ("More", "menu", "core:more", ("/exercises/", "/settings/")),
 ]

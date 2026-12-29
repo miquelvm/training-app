@@ -1,0 +1,334 @@
+from datetime import timedelta
+from decimal import Decimal
+
+from django.contrib.auth.models import User
+from django.test import TestCase
+from django.urls import reverse
+
+from library.models import Exercise
+from planning import services
+from planning.models import KIND_FIELDS, Mesocycle, PlannedExercise, Program, Section, Session, Week
+
+from .helpers import (
+    MONDAY,
+    create_exercise,
+    create_program,
+    create_section,
+    create_session,
+    plan_exercise,
+)
+
+
+class PlanningTestCase(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.user = User.objects.create_user("climber")
+        cls.program = create_program(week_counts=[8])
+        cls.week = cls.program.mesocycles.get().weeks.first()
+        cls.session = create_session(cls.week, title="Finger day", is_high=True)
+        cls.section = create_section(cls.session)
+        cls.exercise = create_exercise()
+        cls.planned = plan_exercise(cls.section, cls.exercise, sets=3, reps=5)
+
+    def setUp(self):
+        self.client.force_login(self.user)
+
+    def url(self, name, *args):
+        return reverse(f"planning:{name}", args=args)
+
+    def get(self, name, *args):
+        return self.client.get(self.url(name, *args))
+
+    def post(self, name, /, *args, **data):
+        return self.client.post(self.url(name, *args), data)
+
+
+class PageTests(PlanningTestCase):
+    def test_every_page_opens_and_needs_login(self):
+        pages = [
+            ("plan",),
+            ("program-new",),
+            ("reusable-list",),
+            ("program-detail", self.program.pk),
+            ("program-edit", self.program.pk),
+            ("mesocycle-new", self.program.pk),
+            ("mesocycle-edit", self.week.mesocycle_id),
+            ("week-detail", self.week.pk),
+            ("week-edit", self.week.pk),
+            ("week-fill", self.week.pk),
+            ("session-new", self.week.pk),
+            ("session-use", self.week.pk),
+            ("session-edit", self.session.pk),
+            ("session-details", self.session.pk),
+            ("session-duplicate", self.session.pk),
+            ("section-new", self.session.pk),
+            ("section-edit", self.section.pk),
+            ("exercise-pick", self.section.pk),
+            ("planned-new", self.section.pk, self.exercise.pk),
+            ("planned-edit", self.planned.pk),
+        ]
+        for page in pages:
+            with self.subTest(page[0]):
+                self.assertContains(self.get(*page), 'aria-current="page"', count=1)
+        self.client.logout()
+        for page in pages:
+            with self.subTest(page[0]):
+                self.assertEqual(self.get(*page).status_code, 302)
+
+    def test_changes_need_post(self):
+        for name, pk in [
+            ("program-delete", self.program.pk),
+            ("mesocycle-delete", self.week.mesocycle_id),
+            ("week-add-after", self.week.pk),
+            ("week-remove", self.week.pk),
+            ("session-save-reusable", self.session.pk),
+            ("session-delete", self.session.pk),
+            ("section-delete", self.section.pk),
+            ("section-move", self.section.pk),
+            ("planned-delete", self.planned.pk),
+            ("planned-move", self.planned.pk),
+        ]:
+            with self.subTest(name):
+                self.assertEqual(self.get(name, pk).status_code, 405)
+
+    def test_query_counts_stay_constant(self):
+        for number in range(2, 5):
+            services.add_mesocycle(Mesocycle(program=self.program, name=f"Block {number}"), 6)
+        services.fill_weeks(self.week, self.week.mesocycle.weeks.exclude(pk=self.week.pk))
+        for number in range(2, 6):
+            section = create_section(self.session, f"Part {number}", number)
+            for position in range(1, 6):
+                plan_exercise(section, self.exercise, position)
+            create_session(self.week, day=number)
+        # Two of each are the session and user.
+        for limit, page in [
+            (7, ("plan",)),
+            (6, ("program-detail", self.program.pk)),
+            (6, ("week-detail", self.week.pk)),
+            (5, ("session-edit", self.session.pk)),
+        ]:
+            with self.subTest(page[0]), self.assertNumQueries(limit):
+                self.get(*page)
+
+
+class ProgramViewTests(PlanningTestCase):
+    def test_28_week_program_can_be_created(self):
+        start = MONDAY + timedelta(weeks=8)
+        self.post("program-new", name="Long cycle", start_date=start)
+        program = Program.objects.get(name="Long cycle")
+        for name, week_count in [("A", 8), ("B", 8), ("C", 6), ("D", 6)]:
+            self.post("mesocycle-new", program.pk, name=name, week_count=week_count)
+        response = self.get("program-detail", program.pk)
+        self.assertContains(response, "28 weeks")
+        self.assertEqual(program.mesocycles.count(), 4)
+
+    def test_start_must_be_a_monday(self):
+        response = self.post("program-new", name="Bad", start_date=MONDAY + timedelta(days=1))
+        self.assertFormError(response.context["form"], "start_date", "Choose a Monday.")
+
+    def test_overlap_is_shown_beside_the_field(self):
+        response = self.post("program-new", name="Bad", start_date=MONDAY)
+        form = response.context["form"]
+        self.assertFormError(form, "start_date", "Overlaps with Test cycle.")
+        self.assertIn("autofocus", form.fields["start_date"].widget.attrs)
+        self.assertFalse(Program.objects.filter(name="Bad").exists())
+
+    def test_program_with_used_exercises_can_be_deleted(self):
+        self.assertRedirects(self.post("program-delete", self.program.pk), self.url("plan"))
+        self.assertFalse(Session.objects.exists())
+        self.assertTrue(Exercise.objects.filter(pk=self.exercise.pk).exists())
+
+
+class WeekViewTests(PlanningTestCase):
+    def test_label_and_deload_show(self):
+        self.post("week-edit", self.week.pk, label="Tests", is_deload="on")
+        response = self.get("week-detail", self.week.pk)
+        self.assertContains(response, "Tests")
+        self.assertContains(response, "Deload")
+
+    def test_high_mark_shows(self):
+        self.assertContains(self.get("week-detail", self.week.pk), "High")
+        self.assertContains(self.get("session-edit", self.session.pk), "High")
+
+    def test_eight_week_mesocycle_is_filled_in_one_action(self):
+        weeks = self.week.mesocycle.weeks
+        form = self.get("week-fill", self.week.pk).context["form"]
+        self.assertEqual(len(form.initial.get("weeks", form.fields["weeks"].initial)), 7)
+        self.post("week-fill", self.week.pk, weeks=[week.pk for week in weeks.all()[1:]])
+        self.assertEqual([week.sessions.count() for week in weeks.all()], [1] * 8)
+
+    def test_fill_offers_empty_weeks_and_leaves_deload_unticked(self):
+        second, third, *_, last = self.week.mesocycle.weeks.all()[1:]
+        create_session(second)
+        Week.objects.filter(pk=last.pk).update(is_deload=True)
+        field = self.get("week-fill", self.week.pk).context["form"].fields["weeks"]
+        self.assertNotIn(second, field.queryset)
+        self.assertIn(last, field.queryset)
+        self.assertIn(third, field.initial)
+        self.assertNotIn(last, field.initial)
+        response = self.post("week-fill", self.week.pk, weeks=[second.pk])
+        self.assertTrue(response.context["form"].errors)
+
+    def test_only_week_is_kept_with_a_message(self):
+        other = create_program("Other", MONDAY + timedelta(weeks=20), [1])
+        week = other.mesocycles.get().weeks.get()
+        url = self.url("week-remove", week.pk)
+        self.assertContains(self.client.post(url, follow=True), "Delete the mesocycle instead.")
+
+    def test_added_week_is_listed_by_date(self):
+        self.post("week-add-after", self.week.pk)
+        mesocycle = self.get("plan").context["mesocycles"][0]
+        self.assertEqual([week.position for week in mesocycle.weeks.all()], list(range(1, 10)))
+        field = self.get("week-fill", self.week.pk).context["form"].fields["weeks"]
+        self.assertEqual([week.position for week in field.queryset], list(range(2, 10)))
+
+
+class SessionViewTests(PlanningTestCase):
+    def test_create_opens_the_editor(self):
+        day = self.week.days[4]
+        data = {"title": "New one", "kind": "strength", "day": day.isoformat()}
+        response = self.post("session-new", self.week.pk, **data)
+        session = Session.objects.get(title="New one")
+        self.assertRedirects(response, self.url("session-edit", session.pk))
+        self.assertEqual((session.week, session.date), (self.week, day))
+
+    def test_first_free_day_is_suggested(self):
+        form = self.get("session-new", self.week.pk).context["form"]
+        self.assertEqual(form.fields["day"].initial, self.week.days[1].isoformat())
+
+    def test_day_outside_the_week_is_refused(self):
+        day = self.week.start_date + timedelta(days=7)
+        data = {"title": "New one", "kind": "strength", "day": day.isoformat()}
+        self.assertIn("day", self.post("session-new", self.week.pk, **data).context["form"].errors)
+
+    def test_changed_day_goes_last_on_that_day(self):
+        day = self.week.days[3]
+        create_session(self.week, day=3)
+        data = {"title": "Finger day", "kind": "fingers", "day": day.isoformat()}
+        self.post("session-details", self.session.pk, **data)
+        self.session.refresh_from_db()
+        self.assertEqual((self.session.date, self.session.position), (day, 2))
+
+    def test_duplicate_joins_the_week_of_its_date(self):
+        day = self.week.start_date + timedelta(days=16)
+        self.post("session-duplicate", self.session.pk, date=day)
+        copy = Session.objects.get(date=day)
+        self.assertEqual(copy.week.position, 3)
+        self.assertEqual(copy.sections.get().exercises.count(), 1)
+
+    def test_duplicate_outside_the_program_is_refused(self):
+        for day in (MONDAY - timedelta(days=1), MONDAY + timedelta(weeks=8)):
+            with self.subTest(day):
+                response = self.post("session-duplicate", self.session.pk, date=day)
+                self.assertFormError(
+                    response.context["form"], "date", "Choose a date in this program."
+                )
+
+    def test_save_as_reusable_then_use(self):
+        self.post("session-save-reusable", self.session.pk)
+        reusable = Session.objects.get(is_reusable=True)
+        self.assertContains(self.get("reusable-list"), "Finger day")
+        for name in ("session-edit", "session-details"):
+            self.assertEqual(self.get(name, reusable.pk).status_code, 200)
+
+        day = self.week.days[5]
+        self.post("session-use", self.week.pk, session=reusable.pk, day=day.isoformat())
+        self.assertEqual(Session.objects.get(date=day).title, "Finger day")
+
+        self.post("session-details", reusable.pk, title="Changed", kind="mixed")
+        self.assertEqual(Session.objects.filter(title="Changed").count(), 1)
+        self.assertRedirects(self.post("session-delete", reusable.pk), self.url("reusable-list"))
+
+    def test_planned_session_cannot_be_used_as_reusable(self):
+        data = {"session": self.session.pk, "day": self.week.days[5].isoformat()}
+        self.assertIn(
+            "session", self.post("session-use", self.week.pk, **data).context["form"].errors
+        )
+
+
+class PlannedExerciseViewTests(PlanningTestCase):
+    def test_each_type_shows_only_its_fields(self):
+        for kind, names in KIND_FIELDS.items():
+            for per_hand in (False, True):
+                if kind == "climbing" and per_hand:
+                    continue
+                exercise = create_exercise(f"{kind} {per_hand}", kind, per_hand=per_hand)
+                expected = {*names, "target_note", "notes"}
+                if not per_hand:
+                    expected.discard("load_left_kg")
+                with self.subTest(kind=kind, per_hand=per_hand):
+                    form = self.get("planned-new", self.section.pk, exercise.pk).context["form"]
+                    self.assertEqual(set(form.fields), expected)
+
+    def test_fields_of_other_types_are_ignored(self):
+        exercise = create_exercise("Test plank", "timed")
+        self.post("planned-new", self.section.pk, exercise.pk, sets=2, work_s=40, reps=9, load_kg=5)
+        planned = PlannedExercise.objects.get(exercise=exercise)
+        self.assertEqual((planned.sets, planned.work_s, planned.position), (2, 40, 2))
+        self.assertEqual((planned.reps, planned.load_kg), (None, None))
+
+    def test_out_of_range_says_what_to_enter(self):
+        response = self.post("planned-edit", self.planned.pk, load_kg=501, target_rpe=0)
+        form = response.context["form"]
+        self.assertFormError(form, "load_kg", "Enter 0 to 500 kg.")
+        self.assertFormError(form, "target_rpe", "Enter 1 to 10.")
+
+    def test_grades_need_an_order(self):
+        climb = create_exercise("Test climb", "climbing")
+        response = self.post("planned-new", self.section.pk, climb.pk, grade_min=5, grade_max=3)
+        self.assertFormError(
+            response.context["form"], "grade_max", "Choose the lowest grade or higher."
+        )
+
+    def test_v0_is_kept(self):
+        climb = create_exercise("Test climb", "climbing")
+        self.post("planned-new", self.section.pk, climb.pk, grade_min=0, grade_max=0)
+        self.assertEqual(PlannedExercise.objects.get(exercise=climb).summary, "V0")
+
+    def test_left_load_needs_the_other_load(self):
+        lift = create_exercise("Test one-arm", per_hand=True)
+        response = self.post("planned-new", self.section.pk, lift.pk, load_left_kg=10)
+        self.assertFormError(response.context["form"], "load_kg", "Enter this load too.")
+        self.post("planned-new", self.section.pk, lift.pk, load_kg="12.5", load_left_kg=10)
+        self.assertEqual(PlannedExercise.objects.get(exercise=lift).load_kg, Decimal("12.50"))
+
+    def test_archived_exercise_stays_planned_but_is_not_offered(self):
+        Exercise.objects.filter(pk=self.exercise.pk).update(is_archived=True)
+        self.assertNotContains(self.get("exercise-pick", self.section.pk), "Test lift")
+        response = self.get("planned-new", self.section.pk, self.exercise.pk)
+        self.assertEqual(response.status_code, 404)
+        self.assertContains(self.get("session-edit", self.session.pk), "Test lift")
+        self.assertEqual(self.get("planned-edit", self.planned.pk).status_code, 200)
+
+    def test_move_returns_the_sections_for_htmx_and_redirects_without(self):
+        section = Section.objects.create(session=self.session, name="Last", position=2)
+        url = self.url("section-move", section.pk)
+        response = self.client.post(url, {"step": "-1"}, headers={"HX-Request": "true"})
+        self.assertTemplateUsed(response, "planning/_sections.html")
+        self.assertTemplateNotUsed(response, "base.html")
+        self.assertEqual(self.session.sections.first(), section)
+        editor = self.url("session-edit", self.session.pk)
+        self.assertRedirects(self.client.post(url, {"step": "1"}), editor)
+        self.assertEqual(self.post("planned-move", self.planned.pk, step="5").status_code, 400)
+
+
+class UsedExerciseTests(PlanningTestCase):
+    def test_used_exercise_can_be_archived_but_not_deleted(self):
+        url = reverse("library:exercise-delete", args=[self.exercise.pk])
+        self.assertContains(self.client.post(url, follow=True), "Used in a plan.")
+        self.client.post(reverse("library:exercise-archive", args=[self.exercise.pk]))
+        self.exercise.refresh_from_db()
+        self.assertTrue(self.exercise.is_archived)
+
+    def test_type_is_locked_once_used(self):
+        url = reverse("library:exercise-edit", args=[self.exercise.pk])
+        data = {"name": "Renamed", "kind": "timed", "category": "pull"}
+        self.assertNotContains(self.client.get(url), "delete-dialog")
+        self.client.post(url, data)
+        self.exercise.refresh_from_db()
+        self.assertEqual((self.exercise.name, self.exercise.kind), ("Renamed", "strength"))
+
+        self.planned.delete()
+        self.client.post(url, data)
+        self.exercise.refresh_from_db()
+        self.assertEqual(self.exercise.kind, "timed")

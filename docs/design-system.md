@@ -99,7 +99,7 @@ Each lives in `templates/components/` with its styles in `static/css/components.
 |---|---|
 | **Button** | Primary: accent fill, one per screen. Secondary: surface with control border. Quiet: text only. Danger: danger text, filled only in the confirm dialog. 48 px high |
 | **Field** | Visible label above, unit inside at the end, error below. Never use a placeholder as a label. A checkbox sits before its label |
-| **Number field** | Minus and plus buttons around the value. `inputmode="decimal"` for loads, `numeric` for counts. Steps: 1 rep, 1.25 kg. Typing any value is allowed |
+| **Number field** | Minus and plus buttons around the value. `inputmode="decimal"` for loads, `numeric` for counts. Steps: 1 for counts, 1.25 kg, 5 s of work, 30 s of rest between sets, 5 min, 5 mm. Typing any value is allowed |
 | **Scale** | Readiness 1–5 and RPE 1–10 as radio buttons. RPE wraps to two rows of five |
 | **Outcome picker** | Four radio tiles, two by two, with icon and label |
 | **Card** | Surface, 14 px radius, 16 px padding, no shadow. Never put a card inside a card |
@@ -111,7 +111,7 @@ Each lives in `templates/components/` with its styles in `static/css/components.
 | **Table** | Desktop and chart data only. Numbers right-aligned |
 | **Dialog** | Native `<dialog>`. Bottom sheet on phones, centered on desktop. Confirms destructive actions only. Opened with `command` and `commandfor`, no JavaScript |
 | **Message** | One line above the content. Success clears after 4 s; errors stay |
-| **Menu** | Secondary actions such as Move, Skip, Replace with outdoor, Duplicate, Delete |
+| **Menu** | Secondary actions such as Move, Skip, Replace with outdoor, Duplicate, Delete. Opens as a dialog |
 
 ## Key screens
 
@@ -133,7 +133,7 @@ Each lives in `templates/components/` with its styles in `static/css/components.
 | Disabled | Avoid it. Allow the action and explain the problem |
 
 - Prefer undo to confirmation. Confirm only deleting and moving later weeks.
-- Reorder with Up and Down buttons.
+- Reorder with Up and Down buttons, shown by a **Reorder** checkbox. Past the edge of its section, an exercise goes to the next one.
 - Motion: 150 ms, opacity and small movement only. None with `prefers-reduced-motion`.
 
 ## Icons

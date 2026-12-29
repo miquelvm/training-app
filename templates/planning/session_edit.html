@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}{{ session.title }}{% endblock %}
+{% block scripts %}<script defer src="{% static 'js/htmx.min.js' %}"></script>{% endblock %}
+{% block content %}
+{% if session.week %}
+  <a class="back-link" href="{% url 'planning:week-detail' session.week_id %}">{% icon "chevron-left" %} {{ session.week }}</a>
+{% else %}
+  <a class="back-link" href="{% url 'planning:reusable-list' %}">{% icon "chevron-left" %} Reusable sessions</a>
+{% endif %}
+<div class="page-head page-head--fixed">
+  <h1>{{ session.title }}</h1>
+  <button class="button button--icon" type="button" command="show-modal" commandfor="menu" aria-label="Actions">{% icon "ellipsis" %}</button>
+</div>
+<div class="badges muted">
+  <span>{% if session.date %}{{ session.date|date:"D j M" }} · {% endif %}{{ session.get_kind_display }}</span>
+  {% if session.is_high %}<span class="badge badge--accent">High</span>{% endif %}
+</div>
+{% if session.notes %}<p>{{ session.notes|linebreaksbr }}</p>{% endif %}
+{% if sections %}
+  <div class="reorder">
+    <div class="field field--check">
+      <input type="checkbox" id="reorder" class="reorder__toggle" autocomplete="off">
+      <label for="reorder">Reorder</label>
+    </div>
+    {% include "planning/_sections.html" %}
+  </div>
+{% else %}
+  {% include "components/empty.html" with text="No sections yet." %}
+{% endif %}
+<div class="actions">
+  <a class="button button--primary" href="{% url 'planning:section-new' session.pk %}">Add section</a>
+</div>
+<dialog class="dialog" id="menu" closedby="any" aria-label="Actions">
+  <ul class="link-list">
+    <li><a class="link-list__item" href="{% url 'planning:session-details' session.pk %}">Edit session</a></li>
+    {% if not session.is_reusable %}
+      <li><a class="link-list__item" href="{% url 'planning:session-duplicate' session.pk %}">Duplicate</a></li>
+      <li>
+        <form method="post" action="{% url 'planning:session-save-reusable' session.pk %}">
+          {% csrf_token %}
+          <button class="link-list__item">Save as reusable</button>
+        </form>
+      </li>
+    {% endif %}
+    <li><button class="link-list__item" type="button" command="close" commandfor="menu">Close</button></li>
+  </ul>
+</dialog>
+{% endblock %}

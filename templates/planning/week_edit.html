@@ -1,0 +1,20 @@
+{% extends "planning/form.html" %}
+{% block actions %}
+<div class="actions">
+  {% url "planning:week-add-after" week.pk as add_url %}
+  {% if later_count %}
+    {% include "components/confirm.html" with id="add-dialog" url=add_url label="Add week after" action="Add week" is_safe=True title="Add a week?" text="Later weeks move 7 days later." %}
+  {% else %}
+    <form method="post" action="{{ add_url }}">
+      {% csrf_token %}
+      <button class="button">Add week after</button>
+    </form>
+  {% endif %}
+  {% url "planning:week-remove" week.pk as remove_url %}
+  {% if later_count %}
+    {% include "components/confirm.html" with url=remove_url label="Remove week" title="Remove this week?" text="Deletes its sessions. Later weeks move 7 days earlier." %}
+  {% else %}
+    {% include "components/confirm.html" with url=remove_url label="Remove week" title="Remove this week?" text="Deletes its sessions." %}
+  {% endif %}
+</div>
+{% endblock %}

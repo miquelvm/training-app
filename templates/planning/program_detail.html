@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Plan{% endblock %}
+{% block content %}
+{% if program %}
+  <div class="page-head">
+    <h1>{{ program.name }}</h1>
+    <a class="button" href="{% url 'planning:program-edit' program.pk %}">Edit</a>
+  </div>
+  <p class="muted">
+    {% if program.goal %}{{ program.goal }}<br>{% endif %}
+    {{ program.start_date|date:"j M Y" }}{% if end_date %} – {{ end_date|date:"j M Y" }} · {{ week_count }} week{{ week_count|pluralize }}{% endif %}
+  </p>
+  {% for mesocycle in mesocycles %}
+    <details class="card fold"{% if mesocycle.pk == current_week.mesocycle_id or mesocycles|length == 1 %} open{% endif %}>
+      <summary class="fold__head">
+        <span>
+          <span class="fold__title">{{ mesocycle.name }}</span>
+          {% if mesocycle.focus %}<span class="muted">{{ mesocycle.focus }}</span>{% endif %}
+        </span>
+        {% if mesocycle.pk == current_week.mesocycle_id %}
+          <span class="badge badge--accent">Week {{ current_week.position }} of {{ mesocycle.weeks.all|length }}</span>
+        {% else %}
+          <span class="label">{{ mesocycle.weeks.all|length }} week{{ mesocycle.weeks.all|length|pluralize }}</span>
+        {% endif %}
+        {% icon "chevron-down" %}
+      </summary>
+      <ul class="link-list">
+        {% for week in mesocycle.weeks.all %}
+          <li>
+            <a class="link-list__item" href="{% url 'planning:week-detail' week.pk %}"{% if week.pk == current_week.pk %} aria-current="date"{% endif %}>
+              <span>{{ week }} <span class="label">{{ week.start_date|date:"j M" }}{% if week.label %} · {{ week.label }}{% endif %}</span></span>
+              {% if week.is_deload %}<span class="badge">Deload</span>{% endif %}
+              <span class="link-list__meta">{% if week.session_count %}{{ week.session_count }} session{{ week.session_count|pluralize }}{% else %}Empty{% endif %}</span>
+            </a>
+          </li>
+        {% endfor %}
+      </ul>
+      <a class="button" href="{% url 'planning:mesocycle-edit' mesocycle.pk %}">Edit mesocycle</a>
+    </details>
+  {% empty %}
+    {% include "components/empty.html" with text="No mesocycles yet." %}
+  {% endfor %}
+  <div class="actions">
+    <a class="button button--primary" href="{% url 'planning:mesocycle-new' program.pk %}">Add mesocycle</a>
+  </div>
+{% else %}
+  <h1>Plan</h1>
+  {% include "components/empty.html" with text="No program yet." %}
+  <div class="actions">
+    <a class="button button--primary" href="{% url 'planning:program-new' %}">Add program</a>
+  </div>
+{% endif %}
+<ul class="card link-list">
+  <li><a class="link-list__item" href="{% url 'planning:reusable-list' %}">Reusable sessions</a></li>
+  {% for other in other_programs %}
+    <li>
+      <a class="link-list__item" href="{% url 'planning:program-detail' other.pk %}">
+        {{ other.name }} <span class="link-list__meta">{{ other.start_date|date:"M Y" }}</span>
+      </a>
+    </li>
+  {% endfor %}
+  {% if program %}<li><a class="link-list__item" href="{% url 'planning:program-new' %}">Add program</a></li>{% endif %}
+</ul>
+{% endblock %}

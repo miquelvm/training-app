@@ -32,3 +32,6 @@ Newest last. Do not rewrite an entry: add a new one that replaces it, and mark t
 | D-24 | One number per planned field, plus a target note for ranges | Prefills the log without doubling every field | Minimum and maximum for each field | Agreed |
 | D-25 | High-intensity mark on sessions, without warnings | Plans use it; warnings stay out of the MVP | Mark in the title | Agreed |
 | D-26 | Fill several weeks from one | A mesocycle mostly repeats one week | Duplicating one week at a time | Agreed |
+| D-27 | Fixed list of grips, free text for the wall | Progress can be grouped by grip | Free text for both | Agreed |
+| D-28 | Programs cannot overlap | The current program comes from the date | An "active" flag | Agreed |
+| D-29 | Target RPE is a whole number | One number prefills the log; ranges go in the target note | Half steps | Agreed |

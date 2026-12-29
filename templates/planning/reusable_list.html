@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Reusable sessions{% endblock %}
+{% block content %}
+<a class="back-link" href="{% url 'planning:plan' %}">{% icon "chevron-left" %} Plan</a>
+<h1>Reusable sessions</h1>
+{% for session in sessions %}
+  {% include "components/session_card.html" %}
+{% empty %}
+  {% include "components/empty.html" with text="No reusable sessions." %}
+{% endfor %}
+{% endblock %}

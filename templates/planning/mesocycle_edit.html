@@ -1,0 +1,7 @@
+{% extends "planning/form.html" %}
+{% block actions %}
+<div class="actions">
+  {% url "planning:mesocycle-delete" mesocycle.pk as url %}
+  {% include "components/confirm.html" with label="Delete" title="Delete "|add:form.initial.name|add:"?" text="Deletes its weeks and sessions. Later weeks move earlier." %}
+</div>
+{% endblock %}

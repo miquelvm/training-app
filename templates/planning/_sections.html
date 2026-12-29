@@ -1,0 +1,33 @@
+<div class="stack" id="sections">
+  {% for section in sections %}
+    <section class="section">
+      <div class="exercise-row exercise-row--head">
+        <a class="exercise-row__main" href="{% url 'planning:section-edit' section.pk %}">
+          <h2>{{ section.name }}</h2>
+          {% if section.rounds > 1 %}<span class="muted">{{ section.rounds }} rounds</span>{% endif %}
+        </a>
+        {% url "planning:section-move" section.pk as move_url %}
+        {% include "planning/_move.html" with key="section" item=section %}
+      </div>
+      {% if section.notes %}<p class="muted">{{ section.notes|linebreaksbr }}</p>{% endif %}
+      {% if section.exercises.all %}
+        <ul class="card link-list">
+          {% for planned in section.exercises.all %}
+            <li class="exercise-row">
+              <a class="exercise-row__main" href="{% url 'planning:planned-edit' planned.pk %}">
+                <span class="exercise-row__name">{{ planned.exercise.name }}</span>
+                {% if planned.summary %}<span class="muted">{{ planned.summary }}</span>{% endif %}
+                {% if planned.target_note %}<span class="muted">{{ planned.target_note }}</span>{% endif %}
+              </a>
+              {% url "planning:planned-move" planned.pk as move_url %}
+              {% include "planning/_move.html" with key="exercise" item=planned %}
+            </li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+      <div class="actions">
+        <a class="button" href="{% url 'planning:exercise-pick' section.pk %}">Add exercise</a>
+      </div>
+    </section>
+  {% endfor %}
+</div>

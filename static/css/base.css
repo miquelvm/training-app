@@ -17,7 +17,8 @@ h2,
 p,
 ul,
 dl,
-dd {
+dd,
+fieldset {
   margin: 0;
 }
 
@@ -60,6 +61,11 @@ button {
 
 main:focus {
   outline: none;
+}
+
+.label {
+  color: var(--muted);
+  font: var(--type-label);
 }
 
 .muted {
@@ -134,6 +140,11 @@ main:focus {
   gap: var(--space-2) var(--space-4);
   align-items: center;
   justify-content: space-between;
+}
+
+.page-head--fixed {
+  flex-wrap: nowrap;
+  align-items: start;
 }
 
 .section {

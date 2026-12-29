@@ -2,7 +2,7 @@
 
 One step at a time. A step is finished when its checks pass, it runs on the Pi, and the user accepts it.
 
-**Current step: 2. Exercises.** Steps 1 and 2 are built; the Pi checks are still open.
+**Current step: 3. Planning.** Steps 1 to 3 are built; the Pi checks are still open.
 
 ## MVP
 
@@ -19,12 +19,12 @@ Project setup, settings, login, base template, navigation, design tokens, core c
 - [x] An exercise can be archived, restored and deleted
 
 ### 3. Planning (PL1–PL8)
-- [ ] A 28-week program with four mesocycles can be created
-- [ ] An 8-week mesocycle can be filled from one week in a single action
-- [ ] A duplicated week can be edited without affecting the original
-- [ ] Editing a reusable session changes no existing plan
-- [ ] Each exercise type shows only its own fields
-- [ ] A used exercise can be archived but not deleted, and its type is locked
+- [x] A 28-week program with four mesocycles can be created
+- [x] An 8-week mesocycle can be filled from one week in a single action
+- [x] A duplicated week can be edited without affecting the original
+- [x] Editing a reusable session changes no existing plan
+- [x] Each exercise type shows only its own fields
+- [x] A used exercise can be archived but not deleted, and its type is locked
 
 ### 4. Calendar and Today (CA1–CA5)
 - [ ] Moving a session changes only that session
@@ -37,6 +37,8 @@ Project setup, settings, login, base template, navigation, design tokens, core c
 - [ ] Plan and actual values can be compared after completion
 - [ ] The paper log is no longer needed
 - [ ] Style tags are preloaded
+- [ ] The plan of a completed session is read-only until the log is reopened
+- [ ] A logged session cannot be deleted or moved by a program, mesocycle or week change
 
 ### 6. Tests and progress (TE1–TE3, PR1–PR4)
 - [ ] Past results can be entered with their original dates

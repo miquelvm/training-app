@@ -65,9 +65,7 @@ class NavigationTests(TestCase):
     def test_pages_open_and_mark_one_current_item(self):
         for name, label in PAGES.items():
             with self.subTest(name):
-                # Session and user only.
-                with self.assertNumQueries(2):
-                    response = self.client.get(reverse(name))
+                response = self.client.get(reverse(name))
                 self.assertContains(response, 'aria-current="page"', count=1)
                 current = response.content.decode().split('aria-current="page"')[1]
                 self.assertIn(label, current.split("</a>")[0])

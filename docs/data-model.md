@@ -26,16 +26,20 @@ Test ─< TestResult          AppState (single row)
 
 **Program**: `name`, `goal`, `start_date` (a Monday), `notes`
 - The current program is the one whose weeks include today. There is no "active" flag.
+- Weeks of two programs never overlap.
+- Changing `start_date` moves every week and session of the program.
 
 **Mesocycle**: `program`, `position`, `name`, `focus`, `notes`
 
 **Week**: `mesocycle`, `position`, `start_date` (a Monday), `label`, `is_deload`
 - Inserting or removing a week moves later weeks and their planned sessions by 7 days, after confirmation.
-- This is refused if a later week has a logged session.
+- This is refused if a later week has a logged session. Step 5 adds this check, together with the logs.
+- Deleting a mesocycle moves later weeks the same way. The only week of a mesocycle cannot be removed.
 
 **Session**: `week` (optional), `is_reusable`, `date`, `position`, `title`, `kind`, `is_high`, `status`, `replaces` (optional, one-to-one to Session), `notes`
 - `kind`: climbing, fingers, strength, mixed, mobility, test, outdoor.
 - `is_high` marks a high-intensity session. It is a label only and triggers no warning.
+- `status` and `replaces` are added in step 4.
 - `status`: planned, skipped, replaced. **Done is not a status**: a session is done when its log has `completed_at`.
 - Reusable sessions have no week and no date. All others need a date. Enforce with a check constraint.
 - A one-off session has a date but no week.
@@ -53,6 +57,8 @@ Test ─< TestResult          AppState (single row)
 | Timed | `sets`, `work_s`, `duration_min`, `set_rest_s` |
 
 - All of these are optional columns in one table. The form shows and validates the ones for its kind.
+- `grip`: half crimp, open hand, 3-finger drag, full crimp, pinch, sloper. `wall` is free text.
+- `target_rpe` is a whole number from 1 to 10. Accepted ranges are in `RANGES` in `planning/models.py`.
 - `load_left_kg` is only for per-hand exercises when the left load differs.
 - Numbers hold one value, used to prefill the log. `target_note` holds what a number cannot: "up to 6 sets, 7–10 s, 90–95%" or "3–4 tries". It is shown beside the numbers.
 - Planned sets = `sets` × section `rounds`. With no `sets`, "Done" creates no set rows. This suits prehab, mobility and drills.

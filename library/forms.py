@@ -1,16 +1,22 @@
 from django import forms
 
+from core.forms import FormMixin
+
 from .models import Exercise
 
 
-class ExerciseForm(forms.ModelForm):
+class ExerciseForm(FormMixin, forms.ModelForm):
     class Meta:
         model = Exercise
         fields = ["name", "kind", "category", "per_hand", "notes"]
         widgets = {"notes": forms.Textarea(attrs={"rows": 4})}
 
     def __init__(self, *args, **kwargs):
-        super().__init__(*args, label_suffix="", **kwargs)
+        super().__init__(*args, **kwargs)
+        # Planned fields depend on the type. A disabled field also ignores posted values.
+        if self.instance.pk and self.instance.is_used:
+            self.fields["kind"].disabled = True
+            self.fields["kind"].help_text = "Locked: used in a plan."
 
     def clean_name(self):
         name = self.cleaned_data["name"]
@@ -25,9 +31,3 @@ class ExerciseForm(forms.ModelForm):
         if cleaned.get("kind") == Exercise.Kind.CLIMBING:
             cleaned["per_hand"] = False
         return cleaned
-
-    def full_clean(self):
-        super().full_clean()
-        first_error = next((name for name in self.fields if name in self.errors), None)
-        if first_error:
-            self.fields[first_error].widget.attrs["autofocus"] = True
