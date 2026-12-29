@@ -11,18 +11,15 @@
   {% if week.is_deload %}<span class="badge">Deload</span>{% endif %}
 </div>
 {% if sessions %}
-  <div class="week">
-    {% for day, day_sessions in days %}
-      <section class="day{% if day == today %} day--today{% endif %}">
-        <h2 class="day__name">{{ day|date:"D j" }}{% if day == today %} · Today{% endif %}</h2>
-        {% for session in day_sessions %}
-          {% include "components/session_card.html" %}
-        {% empty %}
-          <p class="muted">Rest</p>
-        {% endfor %}
-      </section>
-    {% endfor %}
-  </div>
+  {% include "planning/_days.html" %}
+  {% if moved %}
+    <section class="section">
+      <h2>Moved</h2>
+      {% for session in moved %}
+        {% include "components/session_card.html" with show_date=True %}
+      {% endfor %}
+    </section>
+  {% endif %}
 {% else %}
   {% include "components/empty.html" with text="No sessions yet." %}
 {% endif %}

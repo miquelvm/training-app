@@ -104,6 +104,8 @@ Each lives in `templates/components/` with its styles in `static/css/components.
 | **Outcome picker** | Four radio tiles, two by two, with icon and label |
 | **Card** | Surface, 14 px radius, 16 px padding, no shadow. Never put a card inside a card |
 | **Session card** | Title, type, "High" badge if marked, status or outcome. Whole card opens the session |
+| **Session mark** | One session as a 28 px circle, in the week strip and month view: ring for planned, `skip-forward` for skipped, `arrow-right-left` for replaced. Accessible label with type and status |
+| **Segments** | Switch between two views of the same data, such as Week and Month |
 | **Exercise row** | Closed: name, planned summary ("4 × 6 · 60 kg"), target note, done state. Open: sets and notes |
 | **Set row** | Planned value muted, actual value prominent. Per-hand sets show Left and Right |
 | **Grade tally** | One row per grade in the planned range. Flash, Send and Fail buttons add 1; tapping the number edits it. "Add grade" for others |
@@ -119,6 +121,7 @@ Each lives in `templates/components/` with its styles in `static/css/components.
 - **Session:** title, date, sections, exercise rows. **Log session** is sticky.
 - **Log:** the same list, editable. "Done" on a row fills in the plan. **All as planned** marks every unanswered exercise. Then readiness, RPE, outcome, notes and **Finish**, the only primary button; Done and Not done are secondary.
 - **Calendar week:** seven stacked days on phones, today first in view.
+- **Calendar month:** one row per week. The whole row opens that week, because a single day is too narrow to tap.
 - **Progress:** four links, each opening one view with one main chart.
 
 ## Interaction

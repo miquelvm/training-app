@@ -76,6 +76,7 @@ Create `services.py` and `queries.py` only when needed. No repositories, base se
 | `/calendar/?week=YYYY-MM-DD`, `/calendar/month/?month=YYYY-MM` | Calendar |
 | `/plan/`, `/plan/<program_id>/`, `/plan/weeks/<id>/` | Plan |
 | `/plan/reusable/` | Reusable sessions |
+| `/sessions/new/?day=YYYY-MM-DD` | Add a one-off session |
 | `/sessions/<id>/`, `/sessions/<id>/edit/`, `/sessions/<id>/log/` | View, plan and log a session |
 | `/progress/` and one page per view | Progress |
 | `/exercises/`, `/climbs/`, `/tests/`, `/settings/` | Under More |
@@ -86,7 +87,7 @@ Create `services.py` and `queries.py` only when needed. No repositories, base se
 - Views return a partial when `HX-Request` is present, otherwise the full page.
 - Partials are named `_name.html` and are included by the full page, so markup exists once.
 - Changes use POST. Invalid forms return status 422 with the form and its errors; HTMX is configured to swap 422 responses.
-- Creating, editing and deleting whole objects use normal form posts and redirects. Use HTMX for logging, reordering, tallies and calendar actions.
+- Creating, editing and deleting whole objects, and moving, skipping and replacing sessions, use normal form posts and redirects. Use HTMX for logging, reordering and tallies.
 - The log saves on change, one exercise at a time. A failed save stays visible with a Retry button.
 
 ## Security

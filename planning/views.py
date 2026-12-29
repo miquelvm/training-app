@@ -1,6 +1,8 @@
+from datetime import date, timedelta
+
 from django.contrib import messages
 from django.core.exceptions import ValidationError
-from django.http import HttpResponseBadRequest
+from django.http import Http404, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -14,7 +16,9 @@ from .forms import (
     FillWeeksForm,
     MesocycleForm,
     MoveForm,
+    MoveSessionForm,
     NewMesocycleForm,
+    OneOffSessionForm,
     PlannedExerciseForm,
     ProgramForm,
     SectionForm,
@@ -23,7 +27,15 @@ from .forms import (
     WeekForm,
 )
 from .models import Mesocycle, PlannedExercise, Program, Section, Session, Week
-from .queries import main_program, mesocycles_with_weeks, monday_of, sections_with_exercises
+from .queries import (
+    by_day,
+    main_program,
+    mesocycles_with_weeks,
+    monday_of,
+    sections_with_exercises,
+    sessions_by_day,
+    week_on,
+)
 
 form_view = require_http_methods(["GET", "HEAD", "POST"])
 
@@ -46,6 +58,10 @@ def session_back(session):
     return session.title, reverse("planning:session-edit", args=[session.pk])
 
 
+def calendar_url(day):
+    return f"{reverse('planning:calendar')}?week={monday_of(day)}"
+
+
 def get_week(pk):
     return get_object_or_404(Week.objects.select_related("mesocycle__program"), pk=pk)
 
@@ -55,14 +71,67 @@ def first_free_day(week):
     return next((day for day in week.days if day not in used), week.start_date)
 
 
+def day_from_url(text, default):
+    if not text:
+        return default
+    try:
+        return date.fromisoformat(text)
+    except ValueError:
+        raise Http404 from None
+
+
 @require_safe
 def today(request):
-    return render(request, "planning/today.html", {"date": timezone.localdate()})
+    day = timezone.localdate()
+    days = sessions_by_day(monday_of(day), 7)
+    context = {"today": day, "days": days, "sessions": dict(days)[day], "week": week_on(day)}
+    return render(request, "planning/today.html", context)
 
 
 @require_safe
 def calendar(request):
-    return render(request, "planning/calendar.html")
+    current = timezone.localdate()
+    monday = monday_of(day_from_url(request.GET.get("week"), current))
+    try:
+        previous, following = monday - timedelta(days=7), monday + timedelta(days=7)
+    except OverflowError:
+        raise Http404 from None
+    context = {
+        "today": current,
+        "days": sessions_by_day(monday, 7),
+        "week": week_on(monday),
+        "first": monday,
+        "last": monday + timedelta(days=6),
+        "previous": previous,
+        "next": following,
+        # Where "Month" and "Add session" start from.
+        "day": current if monday_of(current) == monday else monday,
+    }
+    return render(request, "planning/calendar.html", context)
+
+
+@require_safe
+def calendar_month(request):
+    current = timezone.localdate()
+    text = request.GET.get("month")
+    first = day_from_url(text and f"{text}-01", current.replace(day=1))
+    try:
+        previous = (first - timedelta(days=1)).replace(day=1)
+        following = (first + timedelta(days=31)).replace(day=1)
+        last = following - timedelta(days=1)
+        start = monday_of(first)
+        days = sessions_by_day(start, (monday_of(last) - start).days + 7)
+    except OverflowError:
+        raise Http404 from None
+    context = {
+        "today": current,
+        "weeks": [days[index : index + 7] for index in range(0, len(days), 7)],
+        "first": first,
+        "previous": previous,
+        "next": following,
+        "day": current if current.replace(day=1) == first else first,
+    }
+    return render(request, "planning/calendar_month.html", context)
 
 
 # Programs
@@ -70,13 +139,14 @@ def calendar(request):
 
 @require_safe
 def program_detail(request, pk=None):
-    date = timezone.localdate()
-    program = get_object_or_404(Program, pk=pk) if pk else main_program(date)
+    current_day = timezone.localdate()
+    program = get_object_or_404(Program, pk=pk) if pk else main_program(current_day)
     context = {"program": program}
     if program:
         mesocycles = list(mesocycles_with_weeks(program))
         weeks = [week for mesocycle in mesocycles for week in mesocycle.weeks.all()]
-        current = next((week for week in weeks if week.start_date == monday_of(date)), None)
+        monday = monday_of(current_day)
+        current = next((week for week in weeks if week.start_date == monday), None)
         context |= {
             "mesocycles": mesocycles,
             "current_week": current,
@@ -177,7 +247,8 @@ def week_detail(request, pk):
         "week": week,
         "week_total": week.mesocycle.weeks.count(),
         "sessions": sessions,
-        "days": [(day, [s for s in sessions if s.date == day]) for day in week.days],
+        "days": by_day(week.days, sessions),
+        "moved": [s for s in sessions if not week.start_date <= s.date <= week.end_date],
         "today": timezone.localdate(),
         "has_reusable": Session.objects.filter(is_reusable=True).exists(),
     }
@@ -270,28 +341,96 @@ def session_use(request, week_pk):
     return render_form(request, form, "Use reusable session", week_back(week), save="Add")
 
 
+@form_view
+def session_add(request):
+    """A one-off session: it has a date but no week, even on a day inside a program."""
+    day = day_from_url(request.GET.get("day"), timezone.localdate())
+    form = OneOffSessionForm(request.POST or None, initial={"date": day})
+    if form.is_valid():
+        form.instance.position = services.next_position(form.instance.date)
+        session = form.save()
+        return redirect("planning:session-edit", session.pk)
+    return render_form(request, form, "New session", ("Calendar", calendar_url(day)))
+
+
 @require_safe
 def session_edit(request, pk):
-    session = get_object_or_404(Session.objects.select_related("week__mesocycle"), pk=pk)
-    context = {"session": session, "sections": sections_with_exercises(pk)}
+    sessions = Session.objects.select_related("week__mesocycle", "replaces", "replacement")
+    session = get_object_or_404(sessions, pk=pk)
+    if session.week:
+        back = week_back(session.week)
+    elif session.is_reusable:
+        back = "Reusable sessions", reverse("planning:reusable-list")
+    else:
+        back = "Calendar", calendar_url(session.date)
+    context = {"session": session, "sections": sections_with_exercises(pk), "back": back}
     return render(request, "planning/session_edit.html", context)
 
 
 @form_view
 def session_details(request, pk):
-    session = get_object_or_404(Session.objects.select_related("week"), pk=pk)
+    session = get_object_or_404(Session, pk=pk)
     back = session_back(session)
-    form = SessionForm(request.POST or None, instance=session, week=session.week, day=session.date)
+    form = SessionForm(request.POST or None, instance=session)
     if form.is_valid():
-        day = form.cleaned_data.get("day")
-        if day and day != session.date:
-            session.date = day
-            session.position = services.next_position(day)
         form.save()
         messages.success(request, "Session saved.")
         return redirect("planning:session-edit", pk)
     template = "planning/session_details.html"
     return render_form(request, form, "Edit session", back, template, session=session)
+
+
+@form_view
+def session_move(request, pk):
+    session = get_object_or_404(Session, pk=pk, is_reusable=False)
+    if session.status != Session.Status.PLANNED:
+        messages.error(request, "Only a planned session can be moved.")
+        return redirect("planning:session-edit", pk)
+    form = MoveSessionForm(request.POST or None, initial={"date": session.date})
+    if form.is_valid():
+        services.move_session(session, form.cleaned_data["date"])
+        messages.success(request, "Session moved.")
+        return redirect("planning:session-edit", pk)
+    return render_form(request, form, "Move session", session_back(session), save="Move")
+
+
+@require_POST
+def session_skip(request, pk):
+    get_object_or_404(Session, pk=pk, is_reusable=False)
+    planned = Session.objects.filter(pk=pk, status=Session.Status.PLANNED)
+    if planned.update(status=Session.Status.SKIPPED):
+        messages.success(request, "Session skipped.")
+    return redirect("planning:session-edit", pk)
+
+
+@require_POST
+def session_undo_skip(request, pk):
+    get_object_or_404(Session, pk=pk)
+    skipped = Session.objects.filter(pk=pk, status=Session.Status.SKIPPED)
+    if skipped.update(status=Session.Status.PLANNED):
+        messages.success(request, "Session planned again.")
+    return redirect("planning:session-edit", pk)
+
+
+@require_POST
+def session_replace(request, pk):
+    session = get_object_or_404(Session, pk=pk, is_reusable=False)
+    try:
+        services.replace_with_outdoor(session)
+    except ValidationError as error:
+        messages.error(request, error.message)
+    else:
+        messages.success(request, "Session replaced.")
+    return redirect("planning:session-edit", pk)
+
+
+@require_POST
+def session_undo_replace(request, pk):
+    session = get_object_or_404(Session.objects.select_related("replacement"), pk=pk)
+    if hasattr(session, "replacement"):
+        services.delete_session(session.replacement)
+        messages.success(request, "Session planned again.")
+    return redirect("planning:session-edit", pk)
 
 
 @form_view
@@ -319,11 +458,13 @@ def session_save_reusable(request, pk):
 @require_POST
 def session_delete(request, pk):
     session = get_object_or_404(Session, pk=pk)
-    session.delete()
+    services.delete_session(session)
     messages.success(request, "Session deleted.")
     if session.week_id:
         return redirect("planning:week-detail", session.week_id)
-    return redirect("planning:reusable-list")
+    if session.is_reusable:
+        return redirect("planning:reusable-list")
+    return redirect(calendar_url(session.date))
 
 
 # Sections and planned exercises

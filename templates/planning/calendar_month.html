@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Calendar{% endblock %}
+{% block content %}
+<h1>Calendar</h1>
+<div class="segments">
+  <a class="segments__item" href="{% url 'planning:calendar' %}?week={{ day|date:'Y-m-d' }}">Week</a>
+  <a class="segments__item" href="?month={{ first|date:'Y-m' }}" aria-current="true">Month</a>
+</div>
+<div class="pager">
+  <a class="button button--icon" href="?month={{ previous|date:'Y-m' }}" aria-label="Previous month">{% icon "chevron-left" %}</a>
+  <h2>{{ first|date:"F Y" }}</h2>
+  <a class="button button--icon" href="?month={{ next|date:'Y-m' }}" aria-label="Next month">{% icon "chevron-right" %}</a>
+</div>
+<div class="month">
+  <div class="month__head" aria-hidden="true">
+    {% for day, _ in weeks.0 %}<span>{{ day|date:"D" }}</span>{% endfor %}
+  </div>
+  {% for days in weeks %}
+    <a class="month__week" href="{% url 'planning:calendar' %}?week={{ days.0.0|date:'Y-m-d' }}">
+      {% for day, sessions in days %}
+        <span class="month__day{% if day.month != first.month %} month__day--out{% endif %}{% if day == today %} month__day--today{% endif %}">
+          <span>{{ day.day }}</span>
+          {% for session in sessions %}
+            {% include "components/session_mark.html" %}
+            <span class="month__type" aria-hidden="true">{{ session.get_kind_display }}</span>
+          {% endfor %}
+        </span>
+      {% endfor %}
+    </a>
+  {% endfor %}
+</div>
+<div class="actions">
+  <a class="button button--primary" href="{% url 'planning:session-add' %}?day={{ day|date:'Y-m-d' }}">Add session</a>
+</div>
+{% endblock %}

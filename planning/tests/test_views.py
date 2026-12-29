@@ -1,5 +1,6 @@
-from datetime import timedelta
+from datetime import date, timedelta
 from decimal import Decimal
+from unittest import mock
 
 from django.contrib.auth.models import User
 from django.test import TestCase
@@ -17,6 +18,10 @@ from .helpers import (
     create_session,
     plan_exercise,
 )
+
+
+def on_day(day):
+    return mock.patch("planning.views.timezone.localdate", return_value=day)
 
 
 class PlanningTestCase(TestCase):
@@ -46,6 +51,11 @@ class PlanningTestCase(TestCase):
 class PageTests(PlanningTestCase):
     def test_every_page_opens_and_needs_login(self):
         pages = [
+            ("today",),
+            ("calendar",),
+            ("calendar-month",),
+            ("session-add",),
+            ("session-move", self.session.pk),
             ("plan",),
             ("program-new",),
             ("reusable-list",),
@@ -82,6 +92,10 @@ class PageTests(PlanningTestCase):
             ("week-add-after", self.week.pk),
             ("week-remove", self.week.pk),
             ("session-save-reusable", self.session.pk),
+            ("session-skip", self.session.pk),
+            ("session-undo-skip", self.session.pk),
+            ("session-replace", self.session.pk),
+            ("session-undo-replace", self.session.pk),
             ("session-delete", self.session.pk),
             ("section-delete", self.section.pk),
             ("section-move", self.section.pk),
@@ -109,6 +123,9 @@ class PageTests(PlanningTestCase):
         ]:
             with self.subTest(page[0]), self.assertNumQueries(limit):
                 self.get(*page)
+        for limit, name in [(4, "today"), (4, "calendar"), (3, "calendar-month")]:
+            with self.subTest(name), on_day(self.week.start_date), self.assertNumQueries(limit):
+                self.get(name)
 
 
 class ProgramViewTests(PlanningTestCase):
@@ -201,13 +218,12 @@ class SessionViewTests(PlanningTestCase):
         data = {"title": "New one", "kind": "strength", "day": day.isoformat()}
         self.assertIn("day", self.post("session-new", self.week.pk, **data).context["form"].errors)
 
-    def test_changed_day_goes_last_on_that_day(self):
-        day = self.week.days[3]
-        create_session(self.week, day=3)
-        data = {"title": "Finger day", "kind": "fingers", "day": day.isoformat()}
-        self.post("session-details", self.session.pk, **data)
+    def test_editing_a_moved_session_keeps_its_date(self):
+        day = self.week.start_date + timedelta(days=9)
+        services.move_session(self.session, day)
+        self.post("session-details", self.session.pk, title="Renamed", kind="fingers")
         self.session.refresh_from_db()
-        self.assertEqual((self.session.date, self.session.position), (day, 2))
+        self.assertEqual((self.session.title, self.session.date), ("Renamed", day))
 
     def test_duplicate_joins_the_week_of_its_date(self):
         day = self.week.start_date + timedelta(days=16)
@@ -332,3 +348,167 @@ class UsedExerciseTests(PlanningTestCase):
         self.client.post(url, data)
         self.exercise.refresh_from_db()
         self.assertEqual(self.exercise.kind, "timed")
+
+
+class TodayTests(PlanningTestCase):
+    def test_training_day(self):
+        with on_day(self.session.date):
+            response = self.get("today")
+        self.assertEqual(response.context["sessions"], [self.session])
+        self.assertContains(response, "Finger day")
+        self.assertContains(response, "Week 1 of 8")
+        self.assertNotContains(response, "No session today.")
+
+    def test_rest_day(self):
+        with on_day(self.week.days[1]):
+            response = self.get("today")
+        self.assertContains(response, "No session today.")
+        self.assertContains(response, "Week 1 of 8")
+        self.assertNotContains(response, "Finger day")
+
+    def test_outside_a_program(self):
+        day = MONDAY - timedelta(days=3)
+        one_off = create_session(date=day, title="Extra")
+        with on_day(day):
+            response = self.get("today")
+        self.assertEqual(response.context["sessions"], [one_off])
+        self.assertIsNone(response.context["week"])
+        self.assertNotContains(response, "Block 1")
+
+    def test_reusable_sessions_are_not_shown(self):
+        services.save_as_reusable(self.session)
+        with on_day(self.session.date):
+            self.assertEqual(self.get("today").context["sessions"], [self.session])
+
+
+class CalendarTests(PlanningTestCase):
+    def get_page(self, name, **query):
+        return self.client.get(self.url(name), query)
+
+    def test_any_day_opens_its_week(self):
+        response = self.get_page("calendar", week=self.week.days[3])
+        days = response.context["days"]
+        self.assertEqual([day for day, _ in days], self.week.days)
+        self.assertEqual(days[0][1], [self.session])
+        self.assertContains(response, "Week 1 of 8")
+
+    def test_moved_session_shows_on_its_new_date(self):
+        day = self.week.start_date + timedelta(days=8)
+        services.move_session(self.session, day)
+        self.assertNotContains(self.get_page("calendar", week=MONDAY), "Finger day")
+        self.assertContains(self.get_page("calendar", week=day), "Finger day")
+
+    def test_month_has_whole_weeks(self):
+        for month, start, week_count in [
+            ("2030-01", date(2029, 12, 31), 5),
+            ("2027-02", date(2027, 2, 1), 4),
+            ("2030-12", date(2030, 11, 25), 6),
+        ]:
+            with self.subTest(month):
+                weeks = self.get_page("calendar-month", month=month).context["weeks"]
+                self.assertEqual(weeks[0][0][0], start)
+                self.assertEqual([len(week) for week in weeks], [7] * week_count)
+
+    def test_month_links_cross_the_year(self):
+        response = self.get_page("calendar-month", month="2030-12")
+        self.assertContains(response, "?month=2030-11")
+        self.assertContains(response, "?month=2031-01")
+
+    def test_month_marks_name_the_type_and_status(self):
+        services.replace_with_outdoor(self.session)
+        response = self.get_page("calendar-month", month="2030-01")
+        self.assertContains(response, 'aria-label="Mixed, replaced"')
+        self.assertContains(response, 'aria-label="Outdoor, planned"')
+
+    def test_unreadable_dates_are_not_found(self):
+        for name, query in [
+            ("calendar", {"week": "soon"}),
+            ("calendar", {"week": "2030-02-30"}),
+            ("calendar", {"week": "0001-01-01"}),
+            ("calendar", {"week": "9999-12-31"}),
+            ("calendar-month", {"month": "2030-13"}),
+            ("calendar-month", {"month": "0001-01"}),
+            ("calendar-month", {"month": "9999-12"}),
+            ("session-add", {"day": "soon"}),
+        ]:
+            with self.subTest(query):
+                self.assertEqual(self.get_page(name, **query).status_code, 404)
+
+
+class CalendarActionTests(PlanningTestCase):
+    def refreshed(self):
+        return Session.objects.get(pk=self.session.pk)
+
+    def test_move_to_another_week(self):
+        day = self.week.start_date + timedelta(days=60)
+        self.assertRedirects(
+            self.post("session-move", self.session.pk, date=day),
+            self.url("session-edit", self.session.pk),
+        )
+        self.assertEqual((self.refreshed().date, self.refreshed().week), (day, self.week))
+        response = self.get("week-detail", self.week.pk)
+        self.assertEqual(response.context["moved"], [self.session])
+        self.assertContains(response, "Finger day")
+
+    def test_move_needs_a_date(self):
+        response = self.post("session-move", self.session.pk, date="")
+        self.assertIn("date", response.context["form"].errors)
+
+    def test_skip_and_undo(self):
+        self.post("session-skip", self.session.pk)
+        self.assertEqual(self.refreshed().status, "skipped")
+        self.assertContains(self.get("session-edit", self.session.pk), "Undo skip")
+        self.assertContains(self.get("week-detail", self.week.pk), "Skipped")
+        self.post("session-undo-skip", self.session.pk)
+        self.assertEqual(self.refreshed().status, "planned")
+
+    def test_replace_and_undo(self):
+        self.post("session-replace", self.session.pk)
+        response = self.get("week-detail", self.week.pk)
+        self.assertContains(response, "Finger day")
+        self.assertContains(response, "Replaced")
+        outdoor = self.refreshed().replacement
+        self.assertContains(self.get("session-edit", outdoor.pk), "Finger day")
+        self.assertNotContains(self.get("session-edit", outdoor.pk), "No sections yet.")
+        self.assertContains(self.get("plan"), "1 session<")
+
+        self.post("session-undo-replace", self.session.pk)
+        self.assertEqual(self.refreshed().status, "planned")
+        self.assertFalse(Session.objects.filter(kind="outdoor").exists())
+
+    def test_replaced_session_cannot_be_moved_skipped_or_replaced(self):
+        self.post("session-replace", self.session.pk)
+        data = {"date": self.week.days[5]}
+        for name in ("session-move", "session-skip", "session-undo-skip", "session-replace"):
+            with self.subTest(name):
+                self.post(name, self.session.pk, **data)
+                session = self.refreshed()
+                self.assertEqual((session.status, session.date), ("replaced", self.session.date))
+        self.assertEqual(Session.objects.count(), 2)
+
+    def test_reusable_sessions_have_no_calendar_actions(self):
+        reusable = services.save_as_reusable(self.session)
+        for name in ("session-move", "session-skip", "session-replace"):
+            with self.subTest(name):
+                self.assertEqual(self.post(name, reusable.pk).status_code, 404)
+        self.assertNotContains(self.get("session-edit", reusable.pk), "Skip<")
+
+    def test_one_off_session_never_joins_the_program(self):
+        day = self.session.date
+        response = self.client.get(self.url("session-add"), {"day": day})
+        self.assertEqual(response.context["form"].initial["date"], day)
+        self.post("session-add", title="Extra", kind="strength", date=day)
+        one_off = Session.objects.get(title="Extra")
+        self.assertEqual((one_off.week, one_off.date, one_off.position), (None, day, 2))
+        self.assertNotContains(self.get("week-detail", self.week.pk), "Extra")
+
+        page = self.get("session-edit", one_off.pk)
+        self.assertContains(page, f"{self.url('calendar')}?week={MONDAY}")
+        self.assertNotContains(page, "Duplicate")
+        self.assertRedirects(
+            self.post("session-delete", one_off.pk), f"{self.url('calendar')}?week={MONDAY}"
+        )
+
+    def test_one_off_session_needs_a_date(self):
+        response = self.post("session-add", title="Extra", kind="strength")
+        self.assertIn("date", response.context["form"].errors)

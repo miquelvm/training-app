@@ -2,7 +2,7 @@
 
 One step at a time. A step is finished when its checks pass, it runs on the Pi, and the user accepts it.
 
-**Current step: 3. Planning.** Steps 1 to 3 are built; the Pi checks are still open.
+**Current step: 4. Calendar and Today.** Steps 1 to 4 are built; the Pi checks are still open.
 
 ## MVP
 
@@ -27,9 +27,9 @@ Project setup, settings, login, base template, navigation, design tokens, core c
 - [x] A used exercise can be archived but not deleted, and its type is locked
 
 ### 4. Calendar and Today (CA1–CA5)
-- [ ] Moving a session changes only that session
-- [ ] Outdoor replacement keeps the original visible as replaced
-- [ ] Home is correct on training days, rest days and outside a program
+- [x] Moving a session changes only that session
+- [x] Outdoor replacement keeps the original visible as replaced
+- [x] Home is correct on training days, rest days and outside a program
 
 ### 5. Logging (LO1–LO10)
 - [ ] A session done exactly as planned is logged in under a minute

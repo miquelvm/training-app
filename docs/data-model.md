@@ -39,11 +39,10 @@ Test ─< TestResult          AppState (single row)
 **Session**: `week` (optional), `is_reusable`, `date`, `position`, `title`, `kind`, `is_high`, `status`, `replaces` (optional, one-to-one to Session), `notes`
 - `kind`: climbing, fingers, strength, mixed, mobility, test, outdoor.
 - `is_high` marks a high-intensity session. It is a label only and triggers no warning.
-- `status` and `replaces` are added in step 4.
-- `status`: planned, skipped, replaced. **Done is not a status**: a session is done when its log has `completed_at`.
+- `status`: planned, skipped, replaced. Only a planned session can be moved, skipped or replaced. **Done is not a status**: a session is done when its log has `completed_at`.
 - Reusable sessions have no week and no date. All others need a date. Enforce with a check constraint.
-- A one-off session has a date but no week.
-- Moving a session changes `date` only. It still belongs to its original week.
+- A one-off session has a date but no week, even on a day inside a program.
+- Moving a session changes `date`, to any day, and puts it last on that day. It still belongs to its original week, which lists it under "Moved" when the date is in another week.
 
 **Section**: `session`, `position`, `name`, `rounds` (default 1), `notes`
 
@@ -103,9 +102,9 @@ Nothing calculated is stored. Percentages, totals and chart data come from queri
 
 ## Rules
 
-- **Copying:** one service copies a session with its sections and planned exercises. Reusable sessions, duplicated sessions and duplicated weeks all use it. Duplicating a week can fill several weeks of the mesocycle at once. Weeks that already have sessions are not overwritten. Logs are never copied.
+- **Copying:** one service copies a session with its sections and planned exercises. Reusable sessions, duplicated sessions and duplicated weeks all use it. Duplicating a week can fill several weeks of the mesocycle at once. Weeks that already have sessions are not overwritten. Copies start as planned. Copying a week keeps each session's weekday and leaves out outdoor replacements. Logs are never copied.
 - **History:** a completed session's plan is read-only. To correct it, reopen the log first. Editing any other session cannot affect it.
-- **Outdoor replacement:** in one transaction, mark the original `replaced` and create an `outdoor` session on the same date and week, containing one climbing exercise. Undo is possible until the new session has a log.
+- **Outdoor replacement:** in one transaction, mark the original `replaced` and create an `outdoor` session on the same date and week, with no sections or exercises. Undo deletes the new session, and is possible until it has a log. Deleting the new session is the same as undo. Deleting the original keeps the new session.
 - **Deleting:** `PROTECT` from exercises, tests and named climbs that are in use, and from sessions with a log. `CASCADE` inside a plan and inside a log. A program with any log cannot be deleted.
 
 ## Database conventions

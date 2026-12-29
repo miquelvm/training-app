@@ -2,6 +2,42 @@
 {% block title %}Today{% endblock %}
 {% block content %}
 <h1>Today</h1>
-<p class="muted"><time datetime="{{ date|date:'Y-m-d' }}">{{ date|date:"l j F" }}</time></p>
-{% include "components/empty.html" with text="No session today." %}
+<p class="muted"><time datetime="{{ today|date:'Y-m-d' }}">{{ today|date:"l j F" }}</time></p>
+{% for session in sessions %}
+  {% include "components/session_card.html" %}
+{% empty %}
+  {% include "components/empty.html" with text="No session today." %}
+{% endfor %}
+<div class="actions">
+  <a class="button{% if not sessions %} button--primary{% endif %}" href="{% url 'planning:session-add' %}">Add session</a>
+</div>
+<section class="section">
+  <h2>This week</h2>
+  <a class="card strip" href="{% url 'planning:calendar' %}#today">
+    {% for day, day_sessions in days %}
+      <span class="strip__day{% if day == today %} strip__day--today{% endif %}">
+        {{ day|date:"D" }}
+        {% for session in day_sessions %}
+          {% include "components/session_mark.html" %}
+        {% empty %}
+          <span class="mark" role="img" aria-label="Rest">–</span>
+        {% endfor %}
+      </span>
+    {% endfor %}
+  </a>
+</section>
+{% if week %}
+  <section class="section">
+    <h2>{{ week.mesocycle.name }}</h2>
+    <a class="card session-card" href="{% url 'planning:week-detail' week.pk %}">
+      <span class="session-card__title">{{ week }} of {{ week.week_total }}</span>
+      {% if week.mesocycle.focus or week.label or week.is_deload %}
+        <span class="badges muted">
+          <span>{{ week.mesocycle.focus }}{% if week.mesocycle.focus and week.label %} · {% endif %}{{ week.label }}</span>
+          {% if week.is_deload %}<span class="badge">Deload</span>{% endif %}
+        </span>
+      {% endif %}
+    </a>
+  </section>
+{% endif %}
 {% endblock %}

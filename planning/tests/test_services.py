@@ -194,6 +194,34 @@ class CopyTests(TestCase):
         with self.assertRaises(ValidationError):
             services.fill_weeks(self.week, [week_at(self.program, 2, 1)])
 
+    def test_copies_start_as_planned_and_replace_nothing(self):
+        outdoor = services.replace_with_outdoor(self.session)
+        self.session.refresh_from_db()
+        for original in (self.session, outdoor):
+            for copy in (
+                services.copy_session(original, self.week, self.session.date),
+                services.save_as_reusable(original),
+            ):
+                with self.subTest(original=original.title, reusable=copy.is_reusable):
+                    copy.refresh_from_db()
+                    self.assertEqual((copy.status, copy.replaces), ("planned", None))
+
+    def test_filling_copies_the_plan_and_not_what_happened(self):
+        services.replace_with_outdoor(self.session)
+        skipped = create_session(self.week, day=4, title="Skipped one", status="skipped")
+        moved = create_session(self.week, day=5, title="Moved one")
+        services.move_session(moved, self.week.start_date + timedelta(days=8))
+        target = week_at(self.program, 1, 3)
+        services.fill_weeks(self.week, [target])
+        self.assertEqual(
+            list(target.sessions.values_list("title", "status", "date")),
+            [
+                ("Moved one", "planned", target.days[1]),
+                ("Test session", "planned", target.days[2]),
+                (skipped.title, "planned", target.days[4]),
+            ],
+        )
+
     def test_duplicate_goes_last_on_its_day(self):
         copy = services.copy_session(self.session, self.week, self.session.date)
         self.assertEqual(copy.position, 2)
@@ -211,6 +239,76 @@ class CopyTests(TestCase):
         reusable.delete()
         self.assertCopied(used)
         self.assertOriginalUnchanged()
+
+
+class ChangeTests(TestCase):
+    def setUp(self):
+        self.program = create_program(week_counts=[2])
+        self.week = week_at(self.program, 1, 1)
+        self.session = create_session(self.week, day=2)
+        self.others = [create_session(self.week, day=day) for day in (2, 3, 4)]
+
+    def state(self, sessions):
+        fields = ("pk", "week", "date", "position", "status", "title")
+        return list(
+            Session.objects.filter(pk__in=[s.pk for s in sessions]).order_by("pk").values(*fields)
+        )
+
+    def test_moving_changes_only_the_date_of_that_session(self):
+        before = self.state(self.others)
+        day = self.week.start_date + timedelta(days=10)
+        services.move_session(self.session, day)
+        self.session.refresh_from_db()
+        self.assertEqual((self.session.date, self.session.week), (day, self.week))
+        self.assertEqual(self.state(self.others), before)
+
+    def test_moved_session_goes_last_on_its_day(self):
+        services.move_session(self.session, self.week.days[3])
+        self.assertEqual(self.session.position, 2)
+
+    def test_moving_to_the_same_day_keeps_the_order(self):
+        services.move_session(self.session, self.session.date)
+        self.session.refresh_from_db()
+        self.assertEqual(self.session.position, 1)
+
+    def test_outdoor_replacement_keeps_the_original(self):
+        before = self.state(self.others)
+        create_section(self.session)
+        outdoor = services.replace_with_outdoor(self.session)
+        self.session.refresh_from_db()
+        self.assertEqual(self.session.status, "replaced")
+        self.assertEqual(self.session.sections.count(), 1)
+        self.assertEqual(
+            (outdoor.replaces, outdoor.kind, outdoor.status, outdoor.week, outdoor.date),
+            (self.session, "outdoor", "planned", self.week, self.session.date),
+        )
+        self.assertFalse(outdoor.sections.exists())
+        self.assertEqual(self.state(self.others), before)
+
+    def test_only_planned_sessions_are_replaced(self):
+        # The second try uses an instance that still says "planned", like a double tap.
+        services.replace_with_outdoor(self.session)
+        skipped = create_session(self.week, status="skipped")
+        for session in (self.session, skipped):
+            with self.subTest(session.status), self.assertRaises(ValidationError):
+                services.replace_with_outdoor(session)
+        self.assertEqual(Session.objects.filter(kind="outdoor").count(), 1)
+
+    def test_deleting_the_outdoor_session_restores_the_original(self):
+        services.delete_session(services.replace_with_outdoor(self.session))
+        self.session.refresh_from_db()
+        self.assertEqual(self.session.status, "planned")
+
+    def test_deleting_the_original_keeps_the_outdoor_session(self):
+        outdoor = services.replace_with_outdoor(self.session)
+        services.delete_session(self.session)
+        outdoor.refresh_from_db()
+        self.assertIsNone(outdoor.replaces)
+
+    def test_program_with_a_replacement_can_be_deleted(self):
+        services.replace_with_outdoor(self.session)
+        self.program.delete()
+        self.assertFalse(Session.objects.exists())
 
 
 class OrderTests(TestCase):

@@ -1,0 +1,12 @@
+<div class="week">
+  {% for day, day_sessions in days %}
+    <section class="day{% if day == today %} day--today{% endif %}"{% if day == today %} id="today"{% endif %}>
+      <h2 class="day__name">{{ day|date:"D j" }}{% if day == today %} · Today{% endif %}</h2>
+      {% for session in day_sessions %}
+        {% include "components/session_card.html" %}
+      {% empty %}
+        <p class="muted">Rest</p>
+      {% endfor %}
+    </section>
+  {% endfor %}
+</div>

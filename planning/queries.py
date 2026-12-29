@@ -1,12 +1,33 @@
+from collections.abc import Iterable
 from datetime import date, timedelta
 
-from django.db.models import Count, Prefetch, QuerySet
+from django.db.models import Count, Prefetch, Q, QuerySet
 
-from .models import PlannedExercise, Program, Section, Week
+from .models import PlannedExercise, Program, Section, Session, Week
 
 
 def monday_of(day: date) -> date:
     return day - timedelta(days=day.weekday())
+
+
+def week_on(day: date) -> Week | None:
+    """The program week that includes the day. `week_total` counts the weeks of its mesocycle."""
+    weeks = Week.objects.filter(start_date=monday_of(day)).select_related("mesocycle")
+    return weeks.annotate(week_total=Count("mesocycle__weeks")).first()
+
+
+def by_day(days: Iterable[date], sessions: Iterable[Session]) -> list[tuple[date, list[Session]]]:
+    groups = {day: [] for day in days}
+    for session in sessions:
+        if session.date in groups:
+            groups[session.date].append(session)
+    return list(groups.items())
+
+
+def sessions_by_day(first: date, day_count: int) -> list[tuple[date, list[Session]]]:
+    """Every dated session, whether it belongs to a program or not."""
+    days = [first + timedelta(days=offset) for offset in range(day_count)]
+    return by_day(days, Session.objects.filter(date__range=(days[0], days[-1])))
 
 
 def main_program(today: date) -> Program | None:
@@ -20,8 +41,10 @@ def main_program(today: date) -> Program | None:
 
 
 def mesocycles_with_weeks(program: Program) -> QuerySet:
+    # An outdoor session counts once, together with the one it replaces.
+    session_count = Count("sessions", filter=Q(sessions__replaces=None))
     # Counting drops the default order.
-    weeks = Week.objects.annotate(session_count=Count("sessions")).order_by("start_date")
+    weeks = Week.objects.annotate(session_count=session_count).order_by("start_date")
     return program.mesocycles.prefetch_related(Prefetch("weeks", weeks))
 
 

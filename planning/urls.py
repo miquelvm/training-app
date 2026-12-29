@@ -7,6 +7,7 @@ app_name = "planning"
 urlpatterns = [
     path("", views.today, name="today"),
     path("calendar/", views.calendar, name="calendar"),
+    path("calendar/month/", views.calendar_month, name="calendar-month"),
     path("plan/", views.program_detail, name="plan"),
     path("plan/new/", views.program_new, name="program-new"),
     path("plan/reusable/", views.reusable_list, name="reusable-list"),
@@ -23,8 +24,16 @@ urlpatterns = [
     path("plan/weeks/<int:pk>/fill/", views.week_fill, name="week-fill"),
     path("plan/weeks/<int:week_pk>/sessions/new/", views.session_new, name="session-new"),
     path("plan/weeks/<int:week_pk>/sessions/reusable/", views.session_use, name="session-use"),
+    path("sessions/new/", views.session_add, name="session-add"),
     path("sessions/<int:pk>/edit/", views.session_edit, name="session-edit"),
     path("sessions/<int:pk>/details/", views.session_details, name="session-details"),
+    path("sessions/<int:pk>/move/", views.session_move, name="session-move"),
+    path("sessions/<int:pk>/skip/", views.session_skip, name="session-skip"),
+    path("sessions/<int:pk>/skip/undo/", views.session_undo_skip, name="session-undo-skip"),
+    path("sessions/<int:pk>/replace/", views.session_replace, name="session-replace"),
+    path(
+        "sessions/<int:pk>/replace/undo/", views.session_undo_replace, name="session-undo-replace"
+    ),
     path("sessions/<int:pk>/duplicate/", views.session_duplicate, name="session-duplicate"),
     path("sessions/<int:pk>/reusable/", views.session_save_reusable, name="session-save-reusable"),
     path("sessions/<int:pk>/delete/", views.session_delete, name="session-delete"),

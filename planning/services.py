@@ -118,6 +118,11 @@ def _clone(instance: models.Model, **changes) -> models.Model:
     return type(instance)(**(values | changes))
 
 
+def _clone_session(session: Session, **changes) -> Session:
+    """What happened to the original does not follow the copy."""
+    return _clone(session, status=Session.Status.PLANNED, replaces_id=None, **changes)
+
+
 def _save_copies(copies: list[tuple[Session, Session]]) -> None:
     """Saves (original, copy) pairs together with copies of the sections and exercises."""
     Session.objects.bulk_create(copy for _, copy in copies)
@@ -145,7 +150,7 @@ def _save_copies(copies: list[tuple[Session, Session]]) -> None:
 
 @transaction.atomic
 def copy_session(session: Session, week: Week, day: date) -> Session:
-    copy = _clone(
+    copy = _clone_session(
         session, week_id=week.pk, date=day, is_reusable=False, position=next_position(day)
     )
     _save_copies([(session, copy)])
@@ -154,7 +159,7 @@ def copy_session(session: Session, week: Week, day: date) -> Session:
 
 @transaction.atomic
 def save_as_reusable(session: Session) -> Session:
-    copy = _clone(session, week_id=None, date=None, is_reusable=True, position=1)
+    copy = _clone_session(session, week_id=None, date=None, is_reusable=True, position=1)
     _save_copies([(session, copy)])
     return copy
 
@@ -166,21 +171,54 @@ def fill_weeks(source: Week, targets: Iterable[Week]) -> None:
         raise ValidationError("Choose weeks in the same mesocycle.")
     if Session.objects.filter(week__in=targets).exists():
         raise ValidationError("Choose weeks without sessions.")
-    sessions = list(source.sessions.all())
+    # An outdoor session is a one-time change. The session it replaced is copied.
+    sessions = list(source.sessions.filter(replaces=None))
     _save_copies(
         [
             (
                 session,
-                _clone(
+                _clone_session(
                     session,
                     week_id=week.pk,
-                    date=week.start_date + (session.date - source.start_date),
+                    # By weekday, because the original may have moved to another week.
+                    date=week.start_date + timedelta(days=session.date.weekday()),
                 ),
             )
             for week in targets
             for session in sessions
         ]
     )
+
+
+def move_session(session: Session, day: date) -> None:
+    """Changes the date only. The session still belongs to its original week."""
+    if day != session.date:
+        session.position = next_position(day)
+        session.date = day
+        session.save(update_fields=["date", "position"])
+
+
+@transaction.atomic
+def replace_with_outdoor(session: Session) -> Session:
+    # Checked in the update, so that a double tap cannot replace it twice.
+    planned = Session.objects.filter(pk=session.pk, status=Session.Status.PLANNED)
+    if not planned.update(status=Session.Status.REPLACED):
+        raise ValidationError("Only a planned session can be replaced.")
+    return Session.objects.create(
+        week_id=session.week_id,
+        date=session.date,
+        position=next_position(session.date),
+        title="Outdoor",
+        kind=Session.Kind.OUTDOOR,
+        replaces=session,
+    )
+
+
+@transaction.atomic
+def delete_session(session: Session) -> None:
+    """Deleting an outdoor replacement makes the original planned again."""
+    Session.objects.filter(pk=session.replaces_id).update(status=Session.Status.PLANNED)
+    session.delete()
 
 
 # Order inside a session

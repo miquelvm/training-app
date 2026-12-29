@@ -35,3 +35,6 @@ Newest last. Do not rewrite an entry: add a new one that replaces it, and mark t
 | D-27 | Fixed list of grips, free text for the wall | Progress can be grouped by grip | Free text for both | Agreed |
 | D-28 | Programs cannot overlap | The current program comes from the date | An "active" flag | Agreed |
 | D-29 | Target RPE is a whole number | One number prefills the log; ranges go in the target note | Half steps | Agreed |
+| D-30 | An outdoor replacement has no exercise | Outdoor days are not planned in detail | One climbing exercise | Agreed |
+| D-31 | Sessions added from Today or Calendar stay one-off | Copying a week or moving a program leaves them alone | Joining the week of their date | Agreed |
+| D-32 | Move, skip and replace are normal form posts | They sit on the session page, so nothing updates in place | HTMX | Agreed |

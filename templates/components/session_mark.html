@@ -1,0 +1,3 @@
+<span class="mark mark--{{ session.status }}" role="img" aria-label="{{ session.get_kind_display }}, {{ session.get_status_display|lower }}">
+  {% if session.status == "skipped" %}{% icon "skip-forward" %}{% elif session.status == "replaced" %}{% icon "arrow-right-left" %}{% endif %}
+</span>

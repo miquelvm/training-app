@@ -31,5 +31,7 @@ def nav(context):
     for label, icon_name, url_name, prefixes in NAV_ITEMS:
         url = reverse(url_name)
         is_current = path == url or path.startswith(prefixes)
+        if url_name == "planning:calendar":
+            url += "#today"  # Phones stack the days, so open at today.
         items.append({"label": label, "icon": icon_name, "url": url, "is_current": is_current})
     return {"items": items}

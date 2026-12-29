@@ -140,6 +140,12 @@ class Session(models.Model):
         TEST = "test", "Test"
         OUTDOOR = "outdoor", "Outdoor"
 
+    # Done is not a status: it comes from the log.
+    class Status(models.TextChoices):
+        PLANNED = "planned", "Planned"
+        SKIPPED = "skipped", "Skipped"
+        REPLACED = "replaced", "Replaced"
+
     week = models.ForeignKey(
         Week, on_delete=models.CASCADE, related_name="sessions", null=True, blank=True
     )
@@ -149,6 +155,10 @@ class Session(models.Model):
     title = models.CharField(max_length=80)
     kind = models.CharField("type", max_length=10, choices=Kind)
     is_high = models.BooleanField("high intensity", default=False)
+    status = models.CharField(max_length=8, choices=Status, default=Status.PLANNED)
+    replaces = models.OneToOneField(
+        "self", on_delete=models.SET_NULL, related_name="replacement", null=True, blank=True
+    )
     notes = models.TextField(blank=True)
 
     class Meta:

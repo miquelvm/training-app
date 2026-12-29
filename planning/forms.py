@@ -103,10 +103,23 @@ class SessionForm(FormMixin, forms.ModelForm):
 
     def __init__(self, *args, week=None, day=None, **kwargs):
         super().__init__(*args, **kwargs)
-        # Reusable sessions have no week and no day.
+        # Only a new session in a week chooses its day here. Later, it is moved.
         if week:
             self.fields["day"] = day_field(week, day)
             self.order_fields(self.field_order)
+
+
+class OneOffSessionForm(SessionForm):
+    date = forms.DateField(widget=DateInput())
+
+    class Meta(SessionForm.Meta):
+        fields = ["title", "kind", "date", "is_high", "notes"]
+
+    field_order = Meta.fields
+
+
+class MoveSessionForm(FormMixin, forms.Form):
+    date = forms.DateField(widget=DateInput())
 
 
 class UseReusableForm(FormMixin, forms.Form):
