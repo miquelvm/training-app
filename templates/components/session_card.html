@@ -3,7 +3,7 @@
   <span class="session-card__title">{{ session.title }}</span>
   <span class="badges">
     <span class="muted">{% if show_date %}{{ session.date|date:"D j M" }} · {% endif %}{{ session.get_kind_display }}</span>
-    {% if session.is_high %}<span class="badge badge--accent">High</span>{% endif %}
+    {% if session.is_high %}<span class="badge badge--second">High</span>{% endif %}
     {% if session.status != "planned" %}<span class="badge">{{ session.get_status_display }}</span>{% endif %}
     {% if not session.is_reusable and session.is_logged %}{% include "components/outcome.html" with log=session.log %}{% endif %}
   </span>

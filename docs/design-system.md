@@ -2,11 +2,11 @@
 
 ## Character
 
-Chalk and rock: warm stone, soft pastels, calm type, plenty of space. It should feel like a well-kept notebook, not an admin panel.
+Limestone at dusk: pale rock, heather, ember orange, calm type, plenty of space. It should feel like a well-kept notebook, not an admin panel.
 
 - One main action per screen.
 - Space and type create structure. Use borders sparingly and shadows only on dialogs.
-- Color means something: blue is interactive, outcome colors are outcomes. Everything else is stone.
+- Color means something: heather is interactive, ember on tufa beige marks the current week and high sessions, outcome colors are outcomes. Everything else is stone.
 - No gradients, textures, illustrations, emoji or decorative icons.
 - The brand is the word **Gradeually** in weight 650. There is no logo.
 
@@ -24,16 +24,18 @@ Defined once in `static/css/tokens.css`. Components use tokens, never raw values
 
 | Token | Value | Use |
 |---|---|---|
-| `--bg` | `#F7F4EF` | Page |
-| `--surface` | `#FFFDFA` | Cards, inputs, dialogs, bars |
-| `--sunk` | `#EEE8DF` | Planned values, inactive segments, chart grid |
-| `--line` | `#DED6CA` | Dividers. Decorative only |
-| `--control` | `#8A8072` | Input and button borders |
-| `--text` | `#2F2B26` | Main text |
-| `--muted` | `#655D54` | Secondary text |
-| `--accent` | `#35608F` | Main buttons, links, selected, focus |
-| `--accent-strong` | `#294D75` | Pressed, text on soft accent |
-| `--accent-soft` | `#DCE8F4` | Selected background |
+| `--bg` | `#F5F2F4` | Page |
+| `--surface` | `#FFFDFE` | Cards, inputs, dialogs, bars |
+| `--sunk` | `#E9E3E8` | Planned values, inactive segments, chart grid |
+| `--line` | `#D8CFD7` | Dividers. Decorative only |
+| `--control` | `#837884` | Input and button borders |
+| `--text` | `#2B2531` | Main text |
+| `--muted` | `#625968` | Secondary text |
+| `--accent` | `#6A3F7F` | Main buttons, links, selected, focus |
+| `--accent-strong` | `#4F2C61` | Pressed, text on soft accent |
+| `--accent-soft` | `#EADCF1` | Selected background |
+| `--second` | `#97430F` | Ember: text on tufa |
+| `--second-soft` | `#E7DACB` | "High" badge, current week card |
 | `--danger` | `#9A3330` | Errors and delete |
 
 **Outcomes** always show color, icon and label together. In the month view, use the icon with an accessible label. Phones show only the icon; the session type appears from 768 px.
@@ -43,7 +45,7 @@ Defined once in `static/css/tokens.css`. Components use tokens, never raw values
 | Great | `#D3E8D3` | `#2B6238` | `sparkles` |
 | OK | `#F6E7B4` | `#6E5200` | `check` |
 | Bad | `#F5D2CD` | `#8F2F2B` | `trending-down` |
-| Injured | `#2A2724` | `#FFFDFA` | `bandage` |
+| Injured | `#2B2531` | `#FFFDFE` | `bandage` |
 
 Text pairs above were checked at 4.5:1 or better, and `--control` at 3:1 or better. Recheck when changing a value. Never use pastel for text.
 
@@ -102,7 +104,7 @@ Each lives in `templates/components/` with its styles in `static/css/components.
 | **Number field** | Minus and plus buttons around the value. `inputmode="decimal"` for loads, `numeric` for counts. Steps: 1 for counts, 1.25 kg, 5 s of work, 30 s of rest between sets, 5 min, 5 mm. Typing any value is allowed |
 | **Scale** | Readiness 1–5 and RPE 1–10 as radio buttons. RPE wraps to two rows of five |
 | **Outcome picker** | Four radio tiles, two by two, with icon and label |
-| **Card** | Surface, 14 px radius, 16 px padding, no shadow. Never put a card inside a card |
+| **Card** | Surface, 14 px radius, 16 px padding, no shadow. Never put a card inside a card. The current week on Today is tufa |
 | **Session card** | Title, type, "High" badge if marked, status or outcome. Whole card opens the session |
 | **Session mark** | One session as a 28 px circle, in the week strip and month view: ring for planned, `skip-forward` for skipped, `arrow-right-left` for replaced. Accessible label with type and status |
 | **Segments** | Switch between two views of the same data, such as Week and Month |
@@ -148,8 +150,8 @@ Lucide, copied individually into `static/icons.svg` and used through `<use>`. 20
 
 ## Charts
 
-- Colors are the `--chart-` tokens: `#3A6EA8` first, `#C27BB0` second. Right hand is always the first, left the second. This pair was checked for color-blind separation. Never use outcome colors for ordinary series.
-- Flash and send are steps of one hue: `#35608F` flash, `#8FB3D9` send.
+- Colors are the `--chart-` tokens: `#7A4C92` first, `#D2742F` second. Right hand is always the first, left the second. This pair was checked for color-blind separation. Never use outcome colors for ordinary series.
+- Flash and send are steps of one hue: `#6A3F7F` flash, `#C0A0D0` send.
 - Charts are at most 480 px wide, so their text stays in proportion.
 - At most two series. For more, use separate small charts. Never two vertical axes.
 - Lines 2 px, points 8 px, or 4 px with more than 20 points, grid `--sunk`. Text uses text tokens, never the series color.

@@ -1,15 +1,17 @@
 /* Values and their use: docs/design-system.md */
 :root {
-  --bg: #f7f4ef;
-  --surface: #fffdfa;
-  --sunk: #eee8df;
-  --line: #ded6ca;
-  --control: #8a8072;
-  --text: #2f2b26;
-  --muted: #655d54;
-  --accent: #35608f;
-  --accent-strong: #294d75;
-  --accent-soft: #dce8f4;
+  --bg: #f5f2f4;
+  --surface: #fffdfe;
+  --sunk: #e9e3e8;
+  --line: #d8cfd7;
+  --control: #837884;
+  --text: #2b2531;
+  --muted: #625968;
+  --accent: #6a3f7f;
+  --accent-strong: #4f2c61;
+  --accent-soft: #eadcf1;
+  --second: #97430f;
+  --second-soft: #e7dacb;
   --danger: #9a3330;
 
   --great-bg: #d3e8d3;
@@ -18,13 +20,13 @@
   --ok-text: #6e5200;
   --bad-bg: #f5d2cd;
   --bad-text: #8f2f2b;
-  --injured-bg: #2a2724;
-  --injured-text: #fffdfa;
+  --injured-bg: #2b2531;
+  --injured-text: #fffdfe;
 
-  --chart-1: #3a6ea8;
-  --chart-2: #c27bb0;
-  --chart-flash: #35608f;
-  --chart-send: #8fb3d9;
+  --chart-1: #7a4c92;
+  --chart-2: #d2742f;
+  --chart-flash: #6a3f7f;
+  --chart-send: #c0a0d0;
 
   --font: "Hanken Grotesk", system-ui, sans-serif;
   --type-title: 650 1.625rem / 2rem var(--font);

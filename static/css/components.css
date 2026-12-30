@@ -318,6 +318,11 @@ form:not(:has([value="outdoors"]:checked)) .field--outdoors {
   color: var(--accent-strong);
 }
 
+.badge--second {
+  background: var(--second-soft);
+  color: var(--second);
+}
+
 .badge:has(.icon) {
   display: inline-flex;
   gap: var(--space-1);
@@ -432,6 +437,18 @@ button.link-list__item {
 
 .session-card__title {
   font-weight: 600;
+}
+
+.card--current {
+  background: var(--second-soft);
+}
+
+.card--current .muted {
+  color: var(--second);
+}
+
+.card--current:active {
+  background: color-mix(in srgb, var(--second-soft), var(--second) 15%);
 }
 
 .with-action {

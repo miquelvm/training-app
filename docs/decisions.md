@@ -19,7 +19,7 @@ Newest last. Do not rewrite an entry: add a new one that replaces it, and mark t
 | D-11 | Loads entered in kg by the user | Simplicity | Calculated from tests | Agreed |
 | D-12 | Tally per grade, optional named climbs | Fast, still useful | Logging every climb | Agreed |
 | D-13 | No timers, live tracking or session times | Logged afterwards; another app does timing | Built-in timers | Agreed |
-| D-14 | Light pastel theme, chalk and rock, blue accent | User preference; blue stays distinct from outcomes | Dark theme | Agreed |
+| D-14 | Light pastel theme, chalk and rock, blue accent | User preference; blue stays distinct from outcomes | Dark theme | Replaced by D-42 |
 | D-15 | Working name "Gradeually" | User's choice for now | | Agreed |
 | D-16 | Five Django apps with one-way imports | Clear boundaries without many small apps | One app, or one per model | Agreed |
 | D-17 | Planned fields in one table, validated by type | Simple queries and copying | A table per type, JSON | Agreed |
@@ -47,3 +47,4 @@ Newest last. Do not rewrite an entry: add a new one that replaces it, and mark t
 | D-39 | Tests and Load open a list before the chart | Shows every latest value at once | A chart with a picker | Agreed |
 | D-40 | The reminder shows until the first download | Data without any copy is the most at risk | Waiting 30 days | Agreed |
 | D-41 | Downloads leave out sign-ins | They would let anyone with the file open the app | A complete copy | Agreed |
+| D-42 | Limestone at dusk: heather accent, ember on tufa beige as second color | Blue did not suggest climbing | Moss green; rust with grey slate | Agreed |
