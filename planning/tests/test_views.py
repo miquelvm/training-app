@@ -1,11 +1,13 @@
-from datetime import date, timedelta
+from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 from unittest import mock
 
 from django.contrib.auth.models import User
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
 
+from core.models import AppState
 from library.models import Exercise
 from planning import services
 from planning.models import KIND_FIELDS, Mesocycle, PlannedExercise, Program, Section, Session, Week
@@ -123,7 +125,7 @@ class PageTests(PlanningTestCase):
         ]:
             with self.subTest(page[0]), self.assertNumQueries(limit):
                 self.get(*page)
-        for limit, name in [(4, "today"), (4, "calendar"), (3, "calendar-month")]:
+        for limit, name in [(5, "today"), (4, "calendar"), (3, "calendar-month")]:
             with self.subTest(name), on_day(self.week.start_date), self.assertNumQueries(limit):
                 self.get(name)
 
@@ -379,6 +381,16 @@ class TodayTests(PlanningTestCase):
         services.save_as_reusable(self.session)
         with on_day(self.session.date):
             self.assertEqual(self.get("today").context["sessions"], [self.session])
+
+    def test_download_reminder_appears_after_30_days(self):
+        with on_day(MONDAY):
+            self.assertContains(self.get("today"), "No download yet")
+        downloaded_at = timezone.make_aware(datetime.combine(MONDAY, time(23, 30)))
+        AppState.objects.create(last_download_at=downloaded_at)
+        with on_day(MONDAY + timedelta(days=30)):
+            self.assertNotContains(self.get("today"), "download")
+        with on_day(MONDAY + timedelta(days=31)):
+            self.assertContains(self.get("today"), "Last download 31 days ago")
 
 
 class CalendarTests(PlanningTestCase):

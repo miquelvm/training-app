@@ -111,7 +111,8 @@ Nothing calculated is stored. Percentages, totals and chart data come from queri
 
 ## core
 
-**AppState**: `last_download_at`. One row.
+**AppState**: `last_download_at`. One row, created by the first download.
+- The date is saved when the copy is ready. Whether the browser finished saving it is not known.
 
 ## Rules
 

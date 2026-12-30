@@ -438,11 +438,16 @@ button.link-list__item {
   display: flex;
   gap: var(--space-3);
   align-items: center;
+  justify-content: space-between;
 }
 
 .with-action .session-card {
   flex: 1;
   min-width: 0;
+}
+
+.with-action .button {
+  flex: none;
 }
 
 /* A card that opens */

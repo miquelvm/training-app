@@ -78,7 +78,7 @@ Replace a written plan and paper log with one app that shows what to train today
 ### Data and access
 - **DA1** One account, signed in for 90 days per device.
 - **DA2** Download the full database from Settings.
-- **DA3** Home shows a reminder when the last download is over 30 days old.
+- **DA3** Home shows a reminder when the last download is over 30 days old, or there is none yet.
 - **DA4** Reachable on the home network and through Tailscale.
 
 ## Quality requirements

@@ -47,4 +47,12 @@
     </a>
   </section>
 {% endif %}
+{% if download_reminder %}
+  <div class="section">
+    <div class="card with-action">
+      <p>{{ download_reminder }}</p>
+      <a class="button" href="{% url 'core:settings' %}">Download</a>
+    </div>
+  </div>
+{% endif %}
 {% endblock %}

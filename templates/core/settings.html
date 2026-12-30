@@ -4,7 +4,17 @@
 <a class="back-link" href="{% url 'core:more' %}">{% icon "chevron-left" %} More</a>
 <h1>Settings</h1>
 <dl class="card facts">
-  <dt>Account</dt>
-  <dd>{{ user.get_username }}</dd>
+  <div>
+    <dt>Account</dt>
+    <dd>{{ user.get_username }}</dd>
+  </div>
+  <div>
+    <dt>Last download</dt>
+    <dd>{{ last_download|date:"j F Y"|default:"Never" }}</dd>
+  </div>
 </dl>
+<form method="post" action="{% url 'core:download' %}">
+  {% csrf_token %}
+  <button class="button button--primary">Download my data</button>
+</form>
 {% endblock %}

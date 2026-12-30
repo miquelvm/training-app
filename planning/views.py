@@ -9,6 +9,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
+from core.queries import download_reminder
 from library.models import Exercise
 from library.queries import exercises_by_category
 
@@ -124,6 +125,7 @@ def today(request):
         "sessions": sessions,
         "next_session": next(to_log, None),
         "week": week_on(day),
+        "download_reminder": download_reminder(day),
     }
     return render(request, "planning/today.html", context)
 

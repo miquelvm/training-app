@@ -94,15 +94,27 @@ Run `/opt/gradeually/deploy/update.sh` as root. It stops at the first error:
 ## Backup and restore
 
 - **Download my data** creates a consistent copy with SQLite's backup function. Copying the live file directly can lose recent changes.
-- The file contains all training data and the hashed password. Keep it private.
+- The file contains all training data and the hashed password, but no sign-ins. Keep it private.
 - Chrome may warn about the download because the app uses HTTP.
 - Copies on the Pi do not protect against a failed microSD. Only downloads do.
 
-**Restore:**
-1. Stop the service.
-2. Move the current `db.sqlite3` and any `-wal` and `-shm` files aside.
-3. Put the downloaded file in place, owned by `gradeually`.
-4. Run `migrate`, then start the service.
+**Restore:** copy the file to the Pi, for example with `scp`. Then run as root, with the real file name:
+
+```
+systemctl stop gradeually
+cd /var/lib/gradeually && mkdir before-restore && mv db.sqlite3* before-restore/ &&
+  install -o gradeually -g gradeually -m 640 /root/gradeually-YYYY-MM-DD.sqlite3 db.sqlite3
+cd /opt/gradeually
+set -a; source /etc/gradeually.env; set +a
+runuser -u gradeually -- .venv/bin/python manage.py migrate
+systemctl start gradeually
+```
+
+If `before-restore` already exists, nothing is replaced: rename it and start again.
+
+Log in again and check the latest session. Then delete the copy in `/root` and, once everything is right, `before-restore`.
+
+To go back, stop the service, delete the restored `db.sqlite3*` files, move the files from `before-restore` back, and start it.
 
 ## Pi checks
 

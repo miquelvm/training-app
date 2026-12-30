@@ -19,4 +19,5 @@ urlpatterns = [
     path("logout/", LogoutView.as_view(), name="logout"),
     path("more/", views.more, name="more"),
     path("settings/", views.settings, name="settings"),
+    path("settings/download/", views.download, name="download"),
 ]

@@ -46,7 +46,7 @@ Project setup, settings, login, base template, navigation, design tokens, core c
 
 ### 7. Data (DA2–DA3)
 - [ ] A downloaded file has been restored successfully once
-- [ ] The reminder appears after 30 days and clears after a download
+- [x] The reminder appears after 30 days and clears after a download
 
 DA1 and DA4 belong to step 1. The pre-update database copy is part of the update script, also in step 1.
 

@@ -45,3 +45,5 @@ Newest last. Do not rewrite an entry: add a new one that replaces it, and mark t
 | D-37 | Partial logs count for sends and load, not for completed sessions | The climbing happened | Completed logs only | Agreed |
 | D-38 | Load history is separate for each grip | Loads of different grips do not compare | One line per exercise | Agreed |
 | D-39 | Tests and Load open a list before the chart | Shows every latest value at once | A chart with a picker | Agreed |
+| D-40 | The reminder shows until the first download | Data without any copy is the most at risk | Waiting 30 days | Agreed |
+| D-41 | Downloads leave out sign-ins | They would let anyone with the file open the app | A complete copy | Agreed |
