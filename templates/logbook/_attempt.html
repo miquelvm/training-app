@@ -1,0 +1,26 @@
+<article class="card stack" data-saves>
+  <div>
+    <strong>{{ attempt.named_climb.name }}</strong>
+    <span class="muted">V{{ attempt.named_climb.grade }}{% if attempt.named_climb.place %} · {{ attempt.named_climb.place }}{% endif %}</span>
+  </div>
+  <form class="attempt" method="post" action="{% url 'logbook:attempt-save' session.pk attempt.pk %}" hx-post="{% url 'logbook:attempt-save' session.pk attempt.pk %}" hx-trigger="save" hx-swap="none" data-autosave autocomplete="off">
+    {% csrf_token %}
+    <div class="field">
+      <label for="tries-{{ attempt.pk }}">Tries</label>
+      <div class="number">
+        <button class="number__step" type="button" data-step-by="-1" aria-label="Less: Tries">{% icon "minus" %}</button>
+        <input type="number" inputmode="numeric" min="1" max="999" id="tries-{{ attempt.pk }}" name="tries" value="{{ attempt.tries }}">
+        <button class="number__step" type="button" data-step-by="1" aria-label="More: Tries">{% icon "plus" %}</button>
+      </div>
+    </div>
+    <div class="field field--check">
+      <input type="checkbox" id="sent-{{ attempt.pk }}" name="sent"{% if attempt.sent %} checked{% endif %}>
+      <label for="sent-{{ attempt.pk }}">Sent</label>
+    </div>
+  </form>
+  <form method="post" action="{% url 'logbook:attempt-remove' session.pk attempt.pk %}">
+    {% csrf_token %}
+    <button class="button button--danger">Remove</button>
+  </form>
+  <p class="save-status" id="status-climb-{{ attempt.pk }}" role="status"></p>
+</article>

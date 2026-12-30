@@ -37,7 +37,7 @@ training-app/
 ├── core/               login, More, settings page, database download, shared template tags
 ├── library/            exercises, style tags
 ├── planning/           programs to planned exercises, calendar, Today
-├── logbook/            session logs, tallies, named climbs
+├── logbook/            session page, logs, tallies, named climbs
 ├── progress/           tests, results, charts
 ├── templates/          bare.html, base.html, components/, <app>/
 ├── static/             css/, js/, fonts/, icons.svg
@@ -52,6 +52,7 @@ Imports go one way only:
 
 - An app may import from any app to its left, never to its right.
 - `planning` shows a session's outcome through the reverse relation `session.log`, without importing `logbook`.
+- Links and redirects may name a URL of any app. Only imports have a direction.
 - `config/urls.py` may include every app.
 
 Inside an app:
@@ -88,7 +89,9 @@ Create `services.py` and `queries.py` only when needed. No repositories, base se
 - Partials are named `_name.html` and are included by the full page, so markup exists once.
 - Changes use POST. Invalid forms return status 422 with the form and its errors; HTMX is configured to swap 422 responses.
 - Creating, editing and deleting whole objects, and moving, skipping and replacing sessions, use normal form posts and redirects. Use HTMX for logging, reordering and tallies.
-- The log saves on change, one exercise at a time. A failed save stays visible with a Retry button.
+- The log saves on change, one form at a time and in order. A failed save stays visible with a Retry button.
+- Forms marked `data-autosave` are saved by `static/js/autosave.js`. Success is an empty 204 answer, so nothing being typed is replaced. An error replaces only the status line.
+- **Finish** waits for open saves. Edits left when the page closes are sent with `sendBeacon`.
 
 ## Security
 

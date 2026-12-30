@@ -1,0 +1,12 @@
+{# The answer is a hidden field: a queued or repeated request does not include the pressed button #}
+{% url "logbook:entry-done" session.pk entry.key as url %}
+<form method="post" action="{{ url }}" hx-post="{{ url }}" hx-target="#entry-{{ entry.key }}">
+  {% csrf_token %}
+  <input type="hidden" name="done" value="yes">
+  <button class="button" id="done-{{ entry.key }}" aria-pressed="{% if entry.done %}true{% else %}false{% endif %}">Done</button>
+</form>
+<form method="post" action="{{ url }}" hx-post="{{ url }}" hx-target="#entry-{{ entry.key }}">
+  {% csrf_token %}
+  <input type="hidden" name="done" value="no">
+  <button class="button" id="not-done-{{ entry.key }}" aria-pressed="{% if entry.done is False %}true{% else %}false{% endif %}">Not done</button>
+</form>

@@ -5,16 +5,12 @@ from django.views.decorators.http import require_http_methods, require_POST, req
 
 from .forms import ExerciseForm
 from .models import Exercise
+from .queries import exercises_by_category
 
 
 @require_safe
 def exercise_list(request, archived=False):
-    exercises = Exercise.objects.filter(is_archived=archived)
-    groups = [
-        (category.label, [e for e in exercises if e.category == category])
-        for category in Exercise.Category
-    ]
-    context = {"groups": [group for group in groups if group[1]], "archived": archived}
+    context = {"groups": exercises_by_category(archived), "archived": archived}
     return render(request, "library/exercise_list.html", context)
 
 
@@ -44,7 +40,7 @@ def exercise_delete(request, pk):
     try:
         exercise.delete()
     except ProtectedError:
-        messages.error(request, "Used in a plan. Archive it instead.")
+        messages.error(request, "Already used. Archive it instead.")
         return redirect("library:exercise-edit", pk)
     messages.success(request, "Exercise deleted.")
     return redirect("library:exercise-list")

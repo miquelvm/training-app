@@ -27,6 +27,7 @@ INSTALLED_APPS = [
     "core",
     "library",
     "planning",
+    "logbook",
     "progress",
 ]
 

@@ -1,0 +1,16 @@
+{% for section, entries in sections %}
+  <section class="section">
+    <div>
+      <h2>{{ section.name }}</h2>
+      {% if section.rounds > 1 %}<span class="muted">{{ section.rounds }} rounds</span>{% endif %}
+    </div>
+    {% if section.notes %}<p class="muted">{{ section.notes|linebreaksbr }}</p>{% endif %}
+    {% for entry in entries %}{% include "logbook/_entry.html" %}{% endfor %}
+  </section>
+{% endfor %}
+{% if added %}
+  <section class="section">
+    <h2>Added</h2>
+    {% for entry in added %}{% include "logbook/_entry.html" %}{% endfor %}
+  </section>
+{% endif %}

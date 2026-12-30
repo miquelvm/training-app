@@ -107,10 +107,11 @@ Each lives in `templates/components/` with its styles in `static/css/components.
 | **Session mark** | One session as a 28 px circle, in the week strip and month view: ring for planned, `skip-forward` for skipped, `arrow-right-left` for replaced. Accessible label with type and status |
 | **Segments** | Switch between two views of the same data, such as Week and Month |
 | **Exercise row** | Closed: name, planned summary ("4 × 6 · 60 kg"), target note, done state. Open: sets and notes |
-| **Set row** | Planned value muted, actual value prominent. Per-hand sets show Left and Right |
-| **Grade tally** | One row per grade in the planned range. Flash, Send and Fail buttons add 1; tapping the number edits it. "Add grade" for others |
+| **Set row** | One row of plain number inputs under column headings, without minus and plus: they do not fit on a phone. Per-hand sets show Left and Right. A value typed in an empty set also fills the later empty sets |
+| **Grade tally** | One row per grade in the planned range. Flash, Send and Fail buttons show the count and add 1. **Edit** turns the counts into inputs. "Add grade" for others |
+| **Choices** | Style tags as buttons that stay pressed, like the scale |
 | **Badge** | Short status with text. Not clickable |
-| **Table** | Desktop and chart data only. Numbers right-aligned |
+| **Table** | Desktop and chart data, and up to four short columns on phones, such as Set, Plan and Actual. Numbers right-aligned |
 | **Dialog** | Native `<dialog>`. Bottom sheet on phones, centered on desktop. Confirms destructive actions only. Opened with `command` and `commandfor`, no JavaScript |
 | **Message** | One line above the content. Success clears after 4 s; errors stay |
 | **Menu** | Secondary actions such as Move, Skip, Replace with outdoor, Duplicate, Delete. Opens as a dialog |
@@ -118,8 +119,8 @@ Each lives in `templates/components/` with its styles in `static/css/components.
 ## Key screens
 
 - **Today:** date · today's session cards with **Log** · week strip of seven days · current mesocycle and week. Download reminder last, when due.
-- **Session:** title, date, sections, exercise rows. **Log session** is sticky.
-- **Log:** the same list, editable. "Done" on a row fills in the plan. **All as planned** marks every unanswered exercise. Then readiness, RPE, outcome, notes and **Finish**, the only primary button; Done and Not done are secondary.
+- **Session:** title, date, sections, exercise rows. **Log session** is sticky. After completion, each row compares plan and actual. Opened from Today and Calendar; cards under Plan open the editor until the log is complete.
+- **Log:** the same list, editable. "Done" on a closed row fills in the plan; open the row to edit it. **All as planned** marks every unanswered exercise. Then readiness, RPE, outcome, notes and **Finish**, the only primary button; Done and Not done are secondary.
 - **Calendar week:** seven stacked days on phones, today first in view.
 - **Calendar month:** one row per week. The whole row opens that week, because a single day is too narrow to tap.
 - **Progress:** four links, each opening one view with one main chart.

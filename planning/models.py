@@ -174,6 +174,15 @@ class Session(models.Model):
     def __str__(self):
         return self.title
 
+    @property
+    def is_logged(self):
+        """Has a log, complete or not. The log belongs to `logbook`, so it is only read here."""
+        return hasattr(self, "log")
+
+    @property
+    def is_completed(self):
+        return self.is_logged and self.log.completed_at is not None
+
 
 class Section(models.Model):
     session = models.ForeignKey(Session, on_delete=models.CASCADE, related_name="sections")

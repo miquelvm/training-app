@@ -16,7 +16,7 @@ class ExerciseForm(FormMixin, forms.ModelForm):
         # Planned fields depend on the type. A disabled field also ignores posted values.
         if self.instance.pk and self.instance.is_used:
             self.fields["kind"].disabled = True
-            self.fields["kind"].help_text = "Locked: used in a plan."
+            self.fields["kind"].help_text = "Locked: already used."
 
     def clean_name(self):
         name = self.cleaned_data["name"]

@@ -1,0 +1,47 @@
+{% with key=entry.key %}
+<details class="fold"{% if is_open or not entry.planned and entry.done is None %} open{% endif %}>
+  <summary class="fold__head">
+    {% include "logbook/_entry_head.html" %}
+    <span id="state-{{ key }}">{% include "logbook/_done_badge.html" with done=entry.done %}</span>
+    {% icon "chevron-down" %}
+  </summary>
+  <div class="stack entry__content">
+    {% include "logbook/_entry_notes.html" %}
+    <div class="actions" id="choice-{{ key }}">{% include "logbook/_entry_choice.html" %}</div>
+    {% if entry.done is not False %}
+      {% if entry.is_climbing %}{% include "logbook/_tally.html" %}{% else %}{% include "logbook/_sets.html" %}{% endif %}
+    {% endif %}
+    <form class="stack" method="post" action="{% url 'logbook:entry-details' session.pk key %}" hx-post="{% url 'logbook:entry-details' session.pk key %}" hx-trigger="save" hx-swap="none" data-autosave autocomplete="off">
+      {% csrf_token %}
+      {% if entry.is_climbing and style_tags %}
+        <fieldset class="chips"{% if entry.done is False %} hidden{% endif %}>
+          <legend>Styles</legend>
+          {% for style in style_tags %}
+            <label><input type="checkbox" id="style-{{ key }}-{{ style.pk }}" name="styles" value="{{ style.pk }}"{% if style.pk in entry.style_ids %} checked{% endif %}>{{ style }}</label>
+          {% endfor %}
+        </fieldset>
+      {% endif %}
+      <div class="field">
+        <label for="notes-{{ key }}">Notes</label>
+        <textarea id="notes-{{ key }}" name="notes" rows="2">{{ entry.log.notes }}</textarea>
+      </div>
+    </form>
+    {% if not entry.planned %}
+      <form method="post" action="{% url 'logbook:entry-remove' session.pk key %}">
+        {% csrf_token %}
+        <button class="button button--danger">Remove</button>
+      </form>
+    {% endif %}
+  </div>
+</details>
+<div class="entry__quick" id="quick-{{ key }}">
+  {% if entry.done is None %}
+    <form method="post" action="{% url 'logbook:entry-done' session.pk key %}" hx-post="{% url 'logbook:entry-done' session.pk key %}" hx-target="#entry-{{ key }}">
+      {% csrf_token %}
+      <input type="hidden" name="keep_closed" value="on">
+      <input type="hidden" name="done" value="yes">
+      <button class="button" aria-label="Done: {{ entry.exercise.name }}">Done</button>
+    </form>
+  {% endif %}
+</div>
+{% endwith %}

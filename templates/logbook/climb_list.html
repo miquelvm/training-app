@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Climbs{% endblock %}
+{% block content %}
+<a class="back-link" href="{% url 'core:more' %}">{% icon "chevron-left" %} More</a>
+<div class="page-head">
+  <h1>Climbs</h1>
+  <a class="button button--primary" href="{% url 'logbook:climb-new' %}">Add climb</a>
+</div>
+{% if climbs %}
+  <ul class="card link-list">
+    {% for climb in climbs %}
+      <li>
+        <a class="link-list__item" href="{{ climb.get_absolute_url }}">
+          {{ climb.name }} · V{{ climb.grade }}
+          <span class="link-list__meta">{% if climb.sent_count %}Sent{% elif climb.session_count %}Tried{% endif %}</span>
+        </a>
+      </li>
+    {% endfor %}
+  </ul>
+{% else %}
+  {% include "components/empty.html" with text="No climbs." %}
+{% endif %}
+{% endblock %}

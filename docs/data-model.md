@@ -33,13 +33,13 @@ Test ─< TestResult          AppState (single row)
 
 **Week**: `mesocycle`, `position`, `start_date` (a Monday), `label`, `is_deload`
 - Inserting or removing a week moves later weeks and their planned sessions by 7 days, after confirmation.
-- This is refused if a later week has a logged session. Step 5 adds this check, together with the logs.
+- This is refused if a session of a week that would move or be deleted has a log, complete or not. The same goes for a new `start_date`.
 - Deleting a mesocycle moves later weeks the same way. The only week of a mesocycle cannot be removed.
 
 **Session**: `week` (optional), `is_reusable`, `date`, `position`, `title`, `kind`, `is_high`, `status`, `replaces` (optional, one-to-one to Session), `notes`
 - `kind`: climbing, fingers, strength, mixed, mobility, test, outdoor.
 - `is_high` marks a high-intensity session. It is a label only and triggers no warning.
-- `status`: planned, skipped, replaced. Only a planned session can be moved, skipped or replaced. **Done is not a status**: a session is done when its log has `completed_at`.
+- `status`: planned, skipped, replaced. Only a planned session can be moved, skipped, replaced or logged. With a log, it can only be moved, and only while the log is partial. **Done is not a status**: a session is done when its log has `completed_at`.
 - Reusable sessions have no week and no date. All others need a date. Enforce with a check constraint.
 - A one-off session has a date but no week, even on a day inside a program.
 - Moving a session changes `date`, to any day, and puts it last on that day. It still belongs to its original week, which lists it under "Moved" when the date is in another week.
@@ -67,20 +67,27 @@ Test ─< TestResult          AppState (single row)
 ## logbook
 
 **SessionLog**: `session` (one-to-one), `readiness` 1–5, `rpe` 1–10, `outcome` (great, ok, bad, injured), `injury_area`, `notes`, `completed_at`
-- No `completed_at` means a partial log. Completing requires an outcome; readiness and RPE stay optional.
+- The first saved change creates it, not opening the page.
+- No `completed_at` means a partial log. Completing requires an outcome; readiness and RPE stay optional. Exercises may stay unanswered.
 - `completed_at` is internal. It is not a training time and is not shown.
 
 **ExerciseLog**: `session_log`, `planned_exercise` (optional), `exercise`, `position`, `done` (yes, no, or not answered), `notes`, `styles`
-- No `planned_exercise` means it was added while logging.
+- No `planned_exercise` means it was added while logging, or removed from the plan afterwards.
+- Unique per session log and planned exercise.
+- "Done" creates the planned sets, unless there are sets already. Entering a set value or a count marks the exercise done.
+- Not done keeps the entered sets and counts. **They do not count:** leave out exercise logs that are not `done` in every total.
 
 **SetLog**: `exercise_log`, `number`, `side` (both, left, right), `reps`, `seconds`, `load_kg`, `rpe`
 - Unique per exercise log, number and side.
+- Which fields a type uses is in `SET_FIELDS` in `logbook/models.py`. Climbing has no sets, only a tally. A timed exercise planned in minutes is stored in seconds.
 
 **ClimbTally**: `exercise_log`, `grade` 0–17, `flashes`, `sends`, `failed_tries`
 - Unique per exercise log and grade.
 - `flashes`: sent first try. `sends`: sent after more than one try, **excluding flashes**. `failed_tries`: every try that did not send.
 
-**NamedClimb**: `name`, `kind` (project, benchmark), `grade`, `place`, `notes`
+**NamedClimb**: `name`, `kind` (gym, Moonboard 40°, Moonboard 25°, spraywall, outdoors), `grade`, `place`, `notes`
+- `place` is only for outdoors.
+- The form offers V0 to V10. The database accepts 0–17, like the tally.
 
 **ClimbAttempt**: `named_climb`, `session_log`, `tries`, `sent`. Unique per climb and session log.
 
@@ -103,9 +110,9 @@ Nothing calculated is stored. Percentages, totals and chart data come from queri
 ## Rules
 
 - **Copying:** one service copies a session with its sections and planned exercises. Reusable sessions, duplicated sessions and duplicated weeks all use it. Duplicating a week can fill several weeks of the mesocycle at once. Weeks that already have sessions are not overwritten. Copies start as planned. Copying a week keeps each session's weekday and leaves out outdoor replacements. Logs are never copied.
-- **History:** a completed session's plan is read-only. To correct it, reopen the log first. Editing any other session cannot affect it.
+- **History:** a completed session's plan is read-only. To correct it, reopen the log first. Plan views are guarded by `edits_plan` in `planning/views.py`; add it to every new one. Editing any other session cannot affect it.
 - **Outdoor replacement:** in one transaction, mark the original `replaced` and create an `outdoor` session on the same date and week, with no sections or exercises. Undo deletes the new session, and is possible until it has a log. Deleting the new session is the same as undo. Deleting the original keeps the new session.
-- **Deleting:** `PROTECT` from exercises, tests and named climbs that are in use, and from sessions with a log. `CASCADE` inside a plan and inside a log. A program with any log cannot be deleted.
+- **Deleting:** `PROTECT` from exercises, tests and named climbs that are in use, and from sessions with a log. `CASCADE` inside a plan and inside a log. A program with any log cannot be deleted. Deleting a log frees its session.
 
 ## Database conventions
 

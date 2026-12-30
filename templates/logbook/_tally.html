@@ -1,0 +1,38 @@
+<div class="stack tally">
+  {% with rows=entry.tally_rows %}
+    {% if rows %}
+      <form class="sets" method="post" action="{% url 'logbook:entry-tally' session.pk entry.key %}" hx-post="{% url 'logbook:entry-tally' session.pk entry.key %}" hx-trigger="save" hx-swap="none" data-autosave autocomplete="off">
+        {% csrf_token %}
+        <div class="tally__row label" aria-hidden="true">
+          <span></span><span>Flash</span><span>Send</span><span>Fail</span>
+        </div>
+        {% for tally, cells in rows %}
+          <div class="tally__row">
+            <strong>{{ tally }}</strong>
+            {% for cell in cells %}
+              <div class="tally__cell">
+                <button class="tally__add" type="button" id="add-{{ entry.key }}-{{ cell.name }}" data-step-by="1"><span data-count>{{ cell.count }}</span><span class="visually-hidden"> {{ cell.label }}, {{ tally }}. Add 1</span></button>
+                <input class="set-row__value" type="text" inputmode="numeric" max="999" id="{{ entry.key }}-{{ cell.name }}" name="{{ cell.name }}" value="{{ cell.count }}" aria-label="{{ cell.label }}, {{ tally }}">
+              </div>
+            {% endfor %}
+          </div>
+        {% endfor %}
+      </form>
+      <div class="field field--check">
+        <input type="checkbox" id="edit-{{ entry.key }}" class="tally__edit" autocomplete="off">
+        <label for="edit-{{ entry.key }}">Edit</label>
+      </div>
+    {% endif %}
+  {% endwith %}
+  {% if entry.other_grades %}
+    <form class="add-grade" method="post" action="{% url 'logbook:grade-add' session.pk entry.key %}" hx-post="{% url 'logbook:grade-add' session.pk entry.key %}" hx-target="#entry-{{ entry.key }}">
+      {% csrf_token %}
+      <div class="field">
+        <select name="grade" id="grade-{{ entry.key }}" aria-label="Grade">
+          {% for grade in entry.other_grades %}<option value="{{ grade }}">V{{ grade }}</option>{% endfor %}
+        </select>
+      </div>
+      <button class="button" id="add-grade-{{ entry.key }}">Add grade</button>
+    </form>
+  {% endif %}
+</div>

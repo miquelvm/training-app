@@ -1,0 +1,2 @@
+{# log #}
+{% if log.completed_at %}<span class="badge badge--{{ log.outcome }}">{% outcome_icon log.outcome %} {{ log.get_outcome_display }}</span>{% else %}<span class="badge">Unfinished</span>{% endif %}

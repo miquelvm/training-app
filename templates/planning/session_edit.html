@@ -3,25 +3,7 @@
 {% block scripts %}<script defer src="{% static 'js/htmx.min.js' %}"></script>{% endblock %}
 {% block content %}
 {% include "components/back.html" %}
-<div class="page-head page-head--fixed">
-  <h1>{{ session.title }}</h1>
-  <button class="button button--icon" type="button" command="show-modal" commandfor="menu" aria-label="Actions">{% icon "ellipsis" %}</button>
-</div>
-<div class="badges muted">
-  <span>{% if session.date %}{{ session.date|date:"D j M" }} · {% endif %}{{ session.get_kind_display }}</span>
-  {% if session.is_high %}<span class="badge badge--accent">High</span>{% endif %}
-  {% if session.status != "planned" %}<span class="badge">{{ session.get_status_display }}</span>{% endif %}
-</div>
-{% if session.replacement %}
-  <div class="actions">
-    <a class="button" href="{% url 'planning:session-edit' session.replacement.pk %}">Open replacement</a>
-    {% url "planning:session-undo-replace" session.pk as url %}
-    {% include "components/confirm.html" with label="Undo" title="Undo replacement?" text="Deletes the outdoor session." id="undo-dialog" %}
-  </div>
-{% elif session.replaces %}
-  <p>Replaces <a href="{% url 'planning:session-edit' session.replaces_id %}">{{ session.replaces.title }}</a></p>
-{% endif %}
-{% if session.notes %}<p>{{ session.notes|linebreaksbr }}</p>{% endif %}
+{% include "planning/_session_head.html" with on_editor=True %}
 {% if sections %}
   <div class="reorder">
     <div class="field field--check">
@@ -35,45 +17,6 @@
 {% endif %}
 <div class="actions">
   <a class="button{% if session.kind != 'outdoor' %} button--primary{% endif %}" href="{% url 'planning:section-new' session.pk %}">Add section</a>
+  {% if not session.is_reusable %}<a class="button" href="{% url 'logbook:session-detail' session.pk %}">View session</a>{% endif %}
 </div>
-<dialog class="dialog" id="menu" closedby="any" aria-label="Actions">
-  <ul class="link-list">
-    {% if session.is_reusable %}
-    {% elif session.status == "planned" %}
-      <li><a class="link-list__item" href="{% url 'planning:session-move' session.pk %}">Move</a></li>
-      <li>
-        <form method="post" action="{% url 'planning:session-skip' session.pk %}">
-          {% csrf_token %}
-          <button class="link-list__item">Skip</button>
-        </form>
-      </li>
-      {% if session.kind != "outdoor" %}
-        <li>
-          <form method="post" action="{% url 'planning:session-replace' session.pk %}">
-            {% csrf_token %}
-            <button class="link-list__item">Replace with outdoor</button>
-          </form>
-        </li>
-      {% endif %}
-    {% elif session.status == "skipped" %}
-      <li>
-        <form method="post" action="{% url 'planning:session-undo-skip' session.pk %}">
-          {% csrf_token %}
-          <button class="link-list__item">Undo skip</button>
-        </form>
-      </li>
-    {% endif %}
-    <li><a class="link-list__item" href="{% url 'planning:session-details' session.pk %}">Edit session</a></li>
-    {% if session.week_id %}<li><a class="link-list__item" href="{% url 'planning:session-duplicate' session.pk %}">Duplicate</a></li>{% endif %}
-    {% if not session.is_reusable %}
-      <li>
-        <form method="post" action="{% url 'planning:session-save-reusable' session.pk %}">
-          {% csrf_token %}
-          <button class="link-list__item">Save as reusable</button>
-        </form>
-      </li>
-    {% endif %}
-    <li><button class="link-list__item" type="button" command="close" commandfor="menu">Close</button></li>
-  </ul>
-</dialog>
 {% endblock %}

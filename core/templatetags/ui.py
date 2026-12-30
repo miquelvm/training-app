@@ -11,7 +11,7 @@ NAV_ITEMS = [
     ("Calendar", "calendar", "planning:calendar", ("/calendar/",)),
     ("Plan", "layers", "planning:plan", ("/plan/", "/sessions/")),
     ("Progress", "chart-line", "progress:index", ("/progress/",)),
-    ("More", "menu", "core:more", ("/exercises/", "/settings/")),
+    ("More", "menu", "core:more", ("/exercises/", "/climbs/", "/settings/")),
 ]
 
 
@@ -22,6 +22,19 @@ def icon(name):
         static("icons.svg"),
         name,
     )
+
+
+OUTCOME_ICONS = {
+    "great": "sparkles",
+    "ok": "check",
+    "bad": "trending-down",
+    "injured": "bandage",
+}
+
+
+@register.simple_tag
+def outcome_icon(outcome):
+    return icon(OUTCOME_ICONS[outcome])
 
 
 @register.inclusion_tag("components/nav.html", takes_context=True)

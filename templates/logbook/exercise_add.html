@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Add exercise{% endblock %}
+{% block content %}
+{% include "components/back.html" %}
+<h1>Add exercise</h1>
+<form class="stack" method="post">
+  {% csrf_token %}
+  {% include "components/exercise_groups.html" %}
+</form>
+{% endblock %}

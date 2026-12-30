@@ -1,0 +1,22 @@
+{% extends "planning/form.html" %}
+{% block form %}
+<form class="form" method="post">
+  {% csrf_token %}
+  {% for field in form %}
+    {% if field.name == "place" %}
+      {% include "components/field.html" with modifier="outdoors" %}
+    {% else %}
+      {% include "components/field.html" %}
+    {% endif %}
+  {% endfor %}
+  <button class="button button--primary">Save</button>
+</form>
+{% endblock %}
+{% block actions %}
+{% if climb %}
+  <div class="actions">
+    {% url "logbook:climb-delete" climb.pk as url %}
+    {% include "components/confirm.html" with label="Delete" title="Delete "|add:form.initial.name|add:"?" %}
+  </div>
+{% endif %}
+{% endblock %}

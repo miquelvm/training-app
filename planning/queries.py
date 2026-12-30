@@ -27,7 +27,9 @@ def by_day(days: Iterable[date], sessions: Iterable[Session]) -> list[tuple[date
 def sessions_by_day(first: date, day_count: int) -> list[tuple[date, list[Session]]]:
     """Every dated session, whether it belongs to a program or not."""
     days = [first + timedelta(days=offset) for offset in range(day_count)]
-    return by_day(days, Session.objects.filter(date__range=(days[0], days[-1])))
+    return by_day(
+        days, Session.objects.filter(date__range=(days[0], days[-1])).select_related("log")
+    )
 
 
 def main_program(today: date) -> Program | None:

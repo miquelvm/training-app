@@ -1,0 +1,1 @@
+{% if attempt.sent %}Sent{% if attempt.tries == 1 %}, first try{% else %}, {{ attempt.tries }} tries{% endif %}{% else %}{{ attempt.tries }} {% if attempt.tries == 1 %}try{% else %}tries{% endif %}{% endif %}

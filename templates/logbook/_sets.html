@@ -1,0 +1,31 @@
+{% if entry.done and entry.sets %}
+  <form class="sets" method="post" action="{% url 'logbook:entry-sets' session.pk entry.key %}" hx-post="{% url 'logbook:entry-sets' session.pk entry.key %}" hx-trigger="save" hx-swap="none" data-autosave autocomplete="off">
+    {% csrf_token %}
+    <div class="set-row label" aria-hidden="true">
+      <span>Set</span>
+      {% for label in entry.set_labels %}<span class="set-row__head">{{ label }}</span>{% endfor %}
+    </div>
+    {% for set, cells in entry.set_rows %}
+      <div class="set-row">
+        <span class="label">{{ set.label }}</span>
+        {% for cell in cells %}
+          <input class="set-row__value" type="text" inputmode="{% if cell.field == 'load_kg' %}decimal{% else %}numeric{% endif %}" id="{{ cell.name }}" name="{{ cell.name }}" value="{{ cell.value }}" aria-label="{{ cell.label }}, set {{ set.label }}" data-fill="{{ cell.field }} {{ set.side }}">
+        {% endfor %}
+      </div>
+    {% endfor %}
+  </form>
+{% endif %}
+{% if entry.can_add_sets %}
+  <div class="actions">
+    <form method="post" action="{% url 'logbook:set-add' session.pk entry.key %}" hx-post="{% url 'logbook:set-add' session.pk entry.key %}" hx-target="#entry-{{ entry.key }}">
+      {% csrf_token %}
+      <button class="button" id="add-set-{{ entry.key }}">Add set</button>
+    </form>
+    {% if entry.sets %}
+      <form method="post" action="{% url 'logbook:set-remove' session.pk entry.key %}" hx-post="{% url 'logbook:set-remove' session.pk entry.key %}" hx-target="#entry-{{ entry.key }}">
+        {% csrf_token %}
+        <button class="button" id="remove-set-{{ entry.key }}">Remove set</button>
+      </form>
+    {% endif %}
+  </div>
+{% endif %}

@@ -4,7 +4,14 @@
 <h1>Today</h1>
 <p class="muted"><time datetime="{{ today|date:'Y-m-d' }}">{{ today|date:"l j F" }}</time></p>
 {% for session in sessions %}
-  {% include "components/session_card.html" %}
+  {% if session.status == "planned" and not session.is_completed %}
+    <div class="card with-action">
+      {% include "components/session_card.html" with in_card=True %}
+      <a class="button{% if session == next_session %} button--primary{% endif %}" href="{% url 'logbook:session-log' session.pk %}">{% if session.is_logged %}Continue{% else %}Log{% endif %}<span class="visually-hidden"> {{ session.title }}</span></a>
+    </div>
+  {% else %}
+    {% include "components/session_card.html" %}
+  {% endif %}
 {% empty %}
   {% include "components/empty.html" with text="No session today." %}
 {% endfor %}

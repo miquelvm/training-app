@@ -1,0 +1,4 @@
+{# Replaced when entering a value marks the exercise done #}
+<span id="state-{{ entry.key }}" hx-swap-oob="innerHTML">{% include "logbook/_done_badge.html" with done=entry.done %}</span>
+<div id="quick-{{ entry.key }}" hx-swap-oob="innerHTML"></div>
+<div id="choice-{{ entry.key }}" hx-swap-oob="innerHTML">{% include "logbook/_entry_choice.html" %}</div>

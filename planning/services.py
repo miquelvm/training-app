@@ -27,7 +27,14 @@ def program_weeks(program: Program) -> models.QuerySet[Week]:
     return Week.objects.filter(mesocycle__program=program)
 
 
+def check_no_logs(weeks: models.QuerySet[Week]) -> None:
+    logged = weeks.filter(sessions__log__isnull=False).select_related("mesocycle").first()
+    if logged:
+        raise ValidationError(f"{logged.mesocycle.name}, {logged} has a logged session.")
+
+
 def _shift_weeks(weeks: models.QuerySet[Week], days: int) -> None:
+    check_no_logs(weeks)
     week_ids = list(weeks.values_list("pk", flat=True))
     shift = timedelta(days=days)
     Session.objects.filter(week__in=week_ids).update(date=F("date") + shift)
@@ -44,6 +51,12 @@ def save_program(program: Program) -> None:
         if program.start_date != old_start:
             _shift_weeks(weeks, (program.start_date - old_start).days)
     program.save()
+
+
+@transaction.atomic
+def delete_program(program: Program) -> None:
+    check_no_logs(program_weeks(program))
+    program.delete()
 
 
 @transaction.atomic
@@ -66,6 +79,7 @@ def add_mesocycle(mesocycle: Mesocycle, week_count: int) -> None:
 
 @transaction.atomic
 def delete_mesocycle(mesocycle: Mesocycle) -> None:
+    check_no_logs(mesocycle.weeks.all())
     program = mesocycle.program
     week_count = mesocycle.weeks.count()
     later = program.mesocycles.filter(position__gt=mesocycle.position)
@@ -95,6 +109,7 @@ def add_week_after(week: Week) -> Week:
 def remove_week(week: Week) -> None:
     if week.mesocycle.weeks.count() == 1:
         raise ValidationError("A mesocycle needs a week. Delete the mesocycle instead.")
+    check_no_logs(week.mesocycle.weeks.filter(pk=week.pk))
     _shift_weeks(later_weeks(week), -7)
     week.mesocycle.weeks.filter(position__gt=week.position).update(position=F("position") - 1)
     week.delete()
@@ -192,14 +207,31 @@ def fill_weeks(source: Week, targets: Iterable[Week]) -> None:
 
 def move_session(session: Session, day: date) -> None:
     """Changes the date only. The session still belongs to its original week."""
+    if session.status != Session.Status.PLANNED:
+        raise ValidationError("Only a planned session can be moved.")
+    if session.is_completed:
+        raise ValidationError("Reopen the log first.")
     if day != session.date:
         session.position = next_position(day)
         session.date = day
         session.save(update_fields=["date", "position"])
 
 
+def check_not_logged(session: Session) -> None:
+    if session.is_logged:
+        raise ValidationError("Delete the log first.")
+
+
+def skip_session(session: Session) -> None:
+    check_not_logged(session)
+    planned = Session.objects.filter(pk=session.pk, status=Session.Status.PLANNED)
+    if not planned.update(status=Session.Status.SKIPPED):
+        raise ValidationError("Only a planned session can be skipped.")
+
+
 @transaction.atomic
 def replace_with_outdoor(session: Session) -> Session:
+    check_not_logged(session)
     # Checked in the update, so that a double tap cannot replace it twice.
     planned = Session.objects.filter(pk=session.pk, status=Session.Status.PLANNED)
     if not planned.update(status=Session.Status.REPLACED):
@@ -217,6 +249,7 @@ def replace_with_outdoor(session: Session) -> Session:
 @transaction.atomic
 def delete_session(session: Session) -> None:
     """Deleting an outdoor replacement makes the original planned again."""
+    check_not_logged(session)
     Session.objects.filter(pk=session.replaces_id).update(status=Session.Status.PLANNED)
     session.delete()
 

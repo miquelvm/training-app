@@ -1,0 +1,53 @@
+{% if entry.has_details %}
+<details class="card fold">
+  <summary class="fold__head">
+    {% include "logbook/_entry_head.html" %}
+    {% include "logbook/_done_badge.html" with done=entry.done %}
+    {% icon "chevron-down" %}
+  </summary>
+  {% include "logbook/_entry_notes.html" %}
+  {% with rows=entry.comparison %}
+    {% if rows %}
+      <table class="table">
+        <thead>
+          <tr><th scope="col">Set</th><th scope="col">Plan</th>{% if entry.done is not None %}<th scope="col">Actual</th>{% endif %}</tr>
+        </thead>
+        <tbody>
+          {% for label, plan, actual in rows %}
+            <tr>
+              <th scope="row">{{ label }}</th>
+              <td class="muted">{{ plan|default:"–" }}</td>
+              {% if entry.done is not None %}<td>{{ actual|default:"–" }}</td>{% endif %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% endif %}
+  {% endwith %}
+  {% if entry.done is not False %}
+    {% with tallies=entry.logged_tallies %}
+      {% if tallies %}
+        <table class="table table--numbers">
+          <thead>
+            <tr><th scope="col">Grade</th><th scope="col">Flash</th><th scope="col">Send</th><th scope="col">Fail</th></tr>
+          </thead>
+          <tbody>
+            {% for tally in tallies %}
+              <tr><th scope="row">{{ tally }}</th><td>{{ tally.flashes }}</td><td>{{ tally.sends }}</td><td>{{ tally.failed_tries }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% endif %}
+    {% endwith %}
+    {% if entry.style_ids %}
+      <div class="badges">{% for style in entry.log.styles.all %}<span class="badge">{{ style }}</span>{% endfor %}</div>
+    {% endif %}
+  {% endif %}
+  {% if entry.log.notes %}<p>{{ entry.log.notes|linebreaksbr }}</p>{% endif %}
+</details>
+{% else %}
+<div class="card fold__head fold__head--flat">
+  {% include "logbook/_entry_head.html" %}
+  {% include "logbook/_done_badge.html" with done=entry.done %}
+</div>
+{% endif %}

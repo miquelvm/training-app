@@ -1,0 +1,77 @@
+{# session, on_editor. The title, the menu and what happened to the session #}
+<div class="page-head page-head--fixed">
+  <h1>{{ session.title }}</h1>
+  <button class="button button--icon" type="button" command="show-modal" commandfor="menu" aria-label="Actions">{% icon "ellipsis" %}</button>
+</div>
+<div class="badges muted">
+  <span>{% if session.date %}{{ session.date|date:"D j M" }} · {% endif %}{{ session.get_kind_display }}</span>
+  {% if session.is_high %}<span class="badge badge--accent">High</span>{% endif %}
+  {% if session.status != "planned" %}<span class="badge">{{ session.get_status_display }}</span>{% endif %}
+  {% if not session.is_reusable and session.is_logged %}{% include "components/outcome.html" with log=session.log %}{% endif %}
+</div>
+{% if session.replacement %}
+  <div class="actions">
+    <a class="button" href="{% url 'logbook:session-detail' session.replacement.pk %}">Open replacement</a>
+    {% url "planning:session-undo-replace" session.pk as url %}
+    {% include "components/confirm.html" with label="Undo" title="Undo replacement?" text="Deletes the outdoor session." id="undo-dialog" %}
+  </div>
+{% elif session.replaces %}
+  <p>Replaces <a href="{% url 'logbook:session-detail' session.replaces_id %}">{{ session.replaces.title }}</a></p>
+{% endif %}
+{% if session.notes %}<p>{{ session.notes|linebreaksbr }}</p>{% endif %}
+<dialog class="dialog" id="menu" closedby="any" aria-label="Actions">
+  <ul class="link-list">
+    {% if not session.is_reusable %}
+      {% if on_editor %}
+        <li><a class="link-list__item" href="{% url 'logbook:session-detail' session.pk %}">View session</a></li>
+      {% elif not session.is_completed %}
+        <li><a class="link-list__item" href="{% url 'planning:session-edit' session.pk %}">Edit plan</a></li>
+      {% endif %}
+      {% if session.status == "planned" and not session.is_completed %}
+        <li><a class="link-list__item" href="{% url 'planning:session-move' session.pk %}">Move</a></li>
+      {% endif %}
+      {% if session.status == "planned" and not session.is_logged %}
+        <li>
+          <form method="post" action="{% url 'planning:session-skip' session.pk %}">
+            {% csrf_token %}
+            <button class="link-list__item">Skip</button>
+          </form>
+        </li>
+        {% if session.kind != "outdoor" %}
+          <li>
+            <form method="post" action="{% url 'planning:session-replace' session.pk %}">
+              {% csrf_token %}
+              <button class="link-list__item">Replace with outdoor</button>
+            </form>
+          </li>
+        {% endif %}
+      {% elif session.status == "skipped" %}
+        <li>
+          <form method="post" action="{% url 'planning:session-undo-skip' session.pk %}">
+            {% csrf_token %}
+            <button class="link-list__item">Undo skip</button>
+          </form>
+        </li>
+      {% endif %}
+    {% endif %}
+    {% if not session.is_completed %}
+      <li><a class="link-list__item" href="{% url 'planning:session-details' session.pk %}">Edit session</a></li>
+    {% endif %}
+    {% if session.week_id %}<li><a class="link-list__item" href="{% url 'planning:session-duplicate' session.pk %}">Duplicate</a></li>{% endif %}
+    {% if not session.is_reusable %}
+      <li>
+        <form method="post" action="{% url 'planning:session-save-reusable' session.pk %}">
+          {% csrf_token %}
+          <button class="link-list__item">Save as reusable</button>
+        </form>
+      </li>
+      {% if session.is_logged %}
+        <li>
+          {% url "logbook:log-delete" session.pk as url %}
+          {% include "components/confirm.html" with label="Delete log" title="Delete the log?" text="Deletes everything logged for this session." id="delete-log-dialog" button_class="link-list__item" %}
+        </li>
+      {% endif %}
+    {% endif %}
+    <li><button class="link-list__item" type="button" command="close" commandfor="menu">Close</button></li>
+  </ul>
+</dialog>

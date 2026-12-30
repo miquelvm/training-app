@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}{{ session.title }}{% endblock %}
+{% block content %}
+{% include "components/back.html" %}
+{% include "planning/_session_head.html" %}
+{% for section, entries in sections %}
+  <section class="section">
+    <div>
+      <h2>{{ section.name }}</h2>
+      {% if section.rounds > 1 %}<span class="muted">{{ section.rounds }} rounds</span>{% endif %}
+    </div>
+    {% if section.notes %}<p class="muted">{{ section.notes|linebreaksbr }}</p>{% endif %}
+    {% for entry in entries %}{% include "logbook/_entry_view.html" %}{% endfor %}
+  </section>
+{% endfor %}
+{% if added %}
+  <section class="section">
+    <h2>Added</h2>
+    {% for entry in added %}{% include "logbook/_entry_view.html" %}{% endfor %}
+  </section>
+{% endif %}
+{% if not sections and not added and session.kind != "outdoor" %}
+  {% include "components/empty.html" with text="No exercises planned." %}
+{% endif %}
+{% if attempts %}
+  <section class="section">
+    <h2>Climbs</h2>
+    <ul class="card link-list">
+      {% for attempt in attempts %}
+        <li>
+          <a class="link-list__item" href="{{ attempt.named_climb.get_absolute_url }}">
+            {{ attempt.named_climb.name }} · V{{ attempt.named_climb.grade }}
+            <span class="link-list__meta">{% include "logbook/_attempt_result.html" %}</span>
+          </a>
+        </li>
+      {% endfor %}
+    </ul>
+  </section>
+{% endif %}
+{% if session.is_completed %}
+  {% with log=session.log %}
+    <section class="section">
+      <h2>Session</h2>
+      <dl class="card facts">
+        {% if log.readiness %}<div><dt>Readiness</dt><dd>{{ log.readiness }} of 5</dd></div>{% endif %}
+        {% if log.rpe %}<div><dt>RPE</dt><dd>{{ log.rpe }} of 10</dd></div>{% endif %}
+        <div><dt>Outcome</dt><dd>{{ log.get_outcome_display }}{% if log.injury_area %} · {{ log.injury_area }}{% endif %}</dd></div>
+        {% if log.notes %}<div class="facts__wide"><dt>Notes</dt><dd>{{ log.notes|linebreaksbr }}</dd></div>{% endif %}
+      </dl>
+    </section>
+  {% endwith %}
+  <form method="post" action="{% url 'logbook:log-reopen' session.pk %}">
+    {% csrf_token %}
+    <button class="button">Reopen log</button>
+  </form>
+{% elif session.status == "planned" %}
+  <div class="sticky">
+    <a class="button button--primary" href="{% url 'logbook:session-log' session.pk %}">{% if session.is_logged %}Continue log{% else %}Log session{% endif %}</a>
+  </div>
+{% endif %}
+{% endblock %}

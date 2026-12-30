@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Log{% endblock %}
+{% block scripts %}
+<script defer src="{% static 'js/htmx.min.js' %}"></script>
+<script type="module" src="{% static 'js/number-field.js' %}"></script>
+<script type="module" src="{% static 'js/log.js' %}"></script>
+<script type="module" src="{% static 'js/autosave.js' %}"></script>
+{% endblock %}
+{% block content %}
+{% include "components/back.html" %}
+<h1>Log</h1>
+<p class="muted">{{ session.date|date:"D j M" }} · {{ session.get_kind_display }}</p>
+<div class="stack log" id="log" hx-sync="#log:queue all">
+  {% if has_unanswered %}
+    <div data-saves>
+      <form method="post" action="{% url 'logbook:log-as-planned' session.pk %}" hx-post="{% url 'logbook:log-as-planned' session.pk %}" hx-target="#entries">
+        {% csrf_token %}
+        <button class="button">All as planned</button>
+      </form>
+      <p class="save-status" role="status"></p>
+    </div>
+  {% endif %}
+  <div class="stack" id="entries">{% include "logbook/_entries.html" %}</div>
+  <div class="actions">
+    <a class="button" href="{% url 'logbook:exercise-add' session.pk %}">Add exercise</a>
+  </div>
+  {% if shows_climbs %}
+    <section class="section" id="climbs">
+      <div>
+        <h2>Climbs</h2>
+        <span class="muted">Not in tally</span>
+      </div>
+      {% for attempt in attempts %}{% include "logbook/_attempt.html" %}{% endfor %}
+      <div class="actions">
+        <a class="button" href="{% url 'logbook:climb-add' session.pk %}">Add climb</a>
+      </div>
+    </section>
+  {% endif %}
+  <section class="section" data-saves>
+    <h2>Session</h2>
+    <form class="stack" method="post" action="{% url 'logbook:log-save' session.pk %}" hx-post="{% url 'logbook:log-save' session.pk %}" hx-trigger="save" hx-swap="none" data-autosave autocomplete="off">
+      {% csrf_token %}
+      <fieldset class="scale">
+        <legend>Readiness</legend>
+        {% for value in "12345" %}
+          <label><input type="radio" name="readiness" value="{{ value }}"{% if value == log.readiness|stringformat:"s" %} checked{% endif %}>{{ value }}</label>
+        {% endfor %}
+      </fieldset>
+      <fieldset class="scale">
+        <legend>RPE</legend>
+        {% for value in rpe_scale %}
+          <label><input type="radio" name="rpe" value="{{ value }}"{% if value == log.rpe %} checked{% endif %}>{{ value }}</label>
+        {% endfor %}
+      </fieldset>
+      <fieldset class="outcomes"{% if outcome_error %} aria-describedby="outcome-error"{% endif %}>
+        <legend>Outcome</legend>
+        {% for value, label in outcomes %}
+          <label class="outcomes__{{ value }}"><input type="radio" name="outcome" value="{{ value }}"{% if value == log.outcome %} checked{% endif %}{% if outcome_error and forloop.first %} autofocus{% endif %}>{% outcome_icon value %} {{ label }}</label>
+        {% endfor %}
+      </fieldset>
+      {% if outcome_error %}<p class="field-error outcome-error" id="outcome-error">{{ outcome_error }}</p>{% endif %}
+      <div class="field field--injury">
+        <label for="injury-area">Body part</label>
+        <input type="text" id="injury-area" name="injury_area" maxlength="60" value="{{ log.injury_area }}">
+      </div>
+      <div class="field">
+        <label for="log-notes">Notes</label>
+        <textarea id="log-notes" name="notes" rows="3">{{ log.notes }}</textarea>
+      </div>
+    </form>
+    <p class="save-status" id="status-session" role="status"></p>
+  </section>
+  <form class="log__finish" method="post" action="{% url 'logbook:session-log' session.pk %}" data-finish>
+    {% csrf_token %}
+    <button class="button button--primary">Finish</button>
+  </form>
+</div>
+{% endblock %}

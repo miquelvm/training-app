@@ -119,7 +119,7 @@ class PageTests(PlanningTestCase):
             (7, ("plan",)),
             (6, ("program-detail", self.program.pk)),
             (6, ("week-detail", self.week.pk)),
-            (5, ("session-edit", self.session.pk)),
+            (6, ("session-edit", self.session.pk)),
         ]:
             with self.subTest(page[0]), self.assertNumQueries(limit):
                 self.get(*page)
@@ -331,7 +331,7 @@ class PlannedExerciseViewTests(PlanningTestCase):
 class UsedExerciseTests(PlanningTestCase):
     def test_used_exercise_can_be_archived_but_not_deleted(self):
         url = reverse("library:exercise-delete", args=[self.exercise.pk])
-        self.assertContains(self.client.post(url, follow=True), "Used in a plan.")
+        self.assertContains(self.client.post(url, follow=True), "Already used.")
         self.client.post(reverse("library:exercise-archive", args=[self.exercise.pk]))
         self.exercise.refresh_from_db()
         self.assertTrue(self.exercise.is_archived)
@@ -443,7 +443,7 @@ class CalendarActionTests(PlanningTestCase):
         day = self.week.start_date + timedelta(days=60)
         self.assertRedirects(
             self.post("session-move", self.session.pk, date=day),
-            self.url("session-edit", self.session.pk),
+            reverse("logbook:session-detail", args=[self.session.pk]),
         )
         self.assertEqual((self.refreshed().date, self.refreshed().week), (day, self.week))
         response = self.get("week-detail", self.week.pk)

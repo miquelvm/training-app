@@ -38,3 +38,6 @@ Newest last. Do not rewrite an entry: add a new one that replaces it, and mark t
 | D-30 | An outdoor replacement has no exercise | Outdoor days are not planned in detail | One climbing exercise | Agreed |
 | D-31 | Sessions added from Today or Calendar stay one-off | Copying a week or moving a program leaves them alone | Joining the week of their date | Agreed |
 | D-32 | Move, skip and replace are normal form posts | They sit on the session page, so nothing updates in place | HTMX | Agreed |
+| D-33 | A tally button adds 1; an Edit checkbox turns counts into inputs | A button and a number do not both fit at 360 px | Tapping the number to edit it | Agreed |
+| D-34 | Set rows are plain inputs, and a typed value fills later empty sets | Three values per set fit on a phone; the same load is typed once | Minus and plus buttons | Agreed |
+| D-35 | A log can be deleted | Otherwise a log made by mistake blocks its session forever | Reopening only | Agreed |

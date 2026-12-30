@@ -1,14 +1,16 @@
 from datetime import date, timedelta
+from functools import wraps
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
-from django.http import Http404, HttpResponseBadRequest
+from django.http import Http404, HttpResponse, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
 from library.models import Exercise
+from library.queries import exercises_by_category
 
 from . import services
 from .forms import (
@@ -54,8 +56,38 @@ def week_back(week):
     return str(week), reverse("planning:week-detail", args=[week.pk])
 
 
-def session_back(session):
+def session_url(session):
+    """A dated session has a page of its own. A reusable one is only edited."""
+    name = "planning:session-edit" if session.is_reusable else "logbook:session-detail"
+    return reverse(name, args=[session.pk])
+
+
+def editor_back(session):
     return session.title, reverse("planning:session-edit", args=[session.pk])
+
+
+def edits_plan(lookup="pk", argument="pk"):
+    """Refuses if the session is completed. `lookup` leads from Session to the URL's id."""
+
+    def decorator(view):
+        @wraps(view)
+        def wrapped(request, **ids):
+            completed = Session.objects.filter(log__completed_at__isnull=False)
+            session = completed.filter(**{lookup: ids[argument]}).first()
+            if not session:
+                return view(request, **ids)
+            messages.error(request, "Reopen the log to edit the plan.")
+            if "HX-Request" in request.headers:
+                return HttpResponse(headers={"HX-Redirect": session_url(session)})
+            return redirect(session_url(session))
+
+        return wrapped
+
+    return decorator
+
+
+def session_back(session):
+    return session.title, session_url(session)
 
 
 def calendar_url(day):
@@ -84,7 +116,15 @@ def day_from_url(text, default):
 def today(request):
     day = timezone.localdate()
     days = sessions_by_day(monday_of(day), 7)
-    context = {"today": day, "days": days, "sessions": dict(days)[day], "week": week_on(day)}
+    sessions = dict(days)[day]
+    to_log = (s for s in sessions if s.status == Session.Status.PLANNED and not s.is_completed)
+    context = {
+        "today": day,
+        "days": days,
+        "sessions": sessions,
+        "next_session": next(to_log, None),
+        "week": week_on(day),
+    }
     return render(request, "planning/today.html", context)
 
 
@@ -190,7 +230,12 @@ def program_edit(request, pk):
 
 @require_POST
 def program_delete(request, pk):
-    get_object_or_404(Program, pk=pk).delete()
+    program = get_object_or_404(Program, pk=pk)
+    try:
+        services.delete_program(program)
+    except ValidationError as error:
+        messages.error(request, error.message)
+        return redirect("planning:program-edit", pk)
     messages.success(request, "Program deleted.")
     return redirect("planning:plan")
 
@@ -231,7 +276,11 @@ def mesocycle_edit(request, pk):
 @require_POST
 def mesocycle_delete(request, pk):
     mesocycle = get_object_or_404(Mesocycle.objects.select_related("program"), pk=pk)
-    services.delete_mesocycle(mesocycle)
+    try:
+        services.delete_mesocycle(mesocycle)
+    except ValidationError as error:
+        messages.error(request, error.message)
+        return redirect("planning:mesocycle-edit", pk)
     messages.success(request, "Mesocycle deleted.")
     return redirect("planning:program-detail", mesocycle.program_id)
 
@@ -242,7 +291,7 @@ def mesocycle_delete(request, pk):
 @require_safe
 def week_detail(request, pk):
     week = get_week(pk)
-    sessions = list(week.sessions.all())
+    sessions = list(week.sessions.select_related("log"))
     context = {
         "week": week,
         "week_total": week.mesocycle.weeks.count(),
@@ -250,6 +299,7 @@ def week_detail(request, pk):
         "days": by_day(week.days, sessions),
         "moved": [s for s in sessions if not week.start_date <= s.date <= week.end_date],
         "today": timezone.localdate(),
+        "opens_editor": True,
         "has_reusable": Session.objects.filter(is_reusable=True).exists(),
     }
     return render(request, "planning/week_detail.html", context)
@@ -354,8 +404,9 @@ def session_add(request):
 
 
 @require_safe
+@edits_plan()
 def session_edit(request, pk):
-    sessions = Session.objects.select_related("week__mesocycle", "replaces", "replacement")
+    sessions = Session.objects.select_related("week__mesocycle", "replaces", "replacement", "log")
     session = get_object_or_404(sessions, pk=pk)
     if session.week:
         back = week_back(session.week)
@@ -368,14 +419,15 @@ def session_edit(request, pk):
 
 
 @form_view
+@edits_plan()
 def session_details(request, pk):
     session = get_object_or_404(Session, pk=pk)
-    back = session_back(session)
     form = SessionForm(request.POST or None, instance=session)
     if form.is_valid():
         form.save()
         messages.success(request, "Session saved.")
-        return redirect("planning:session-edit", pk)
+        return redirect(session_url(session))
+    back = session_back(session)
     template = "planning/session_details.html"
     return render_form(request, form, "Edit session", back, template, session=session)
 
@@ -383,33 +435,37 @@ def session_details(request, pk):
 @form_view
 def session_move(request, pk):
     session = get_object_or_404(Session, pk=pk, is_reusable=False)
-    if session.status != Session.Status.PLANNED:
-        messages.error(request, "Only a planned session can be moved.")
-        return redirect("planning:session-edit", pk)
     form = MoveSessionForm(request.POST or None, initial={"date": session.date})
     if form.is_valid():
-        services.move_session(session, form.cleaned_data["date"])
-        messages.success(request, "Session moved.")
-        return redirect("planning:session-edit", pk)
+        try:
+            services.move_session(session, form.cleaned_data["date"])
+        except ValidationError as error:
+            form.add_error("date", error)
+        else:
+            messages.success(request, "Session moved.")
+            return redirect(session_url(session))
     return render_form(request, form, "Move session", session_back(session), save="Move")
 
 
 @require_POST
 def session_skip(request, pk):
-    get_object_or_404(Session, pk=pk, is_reusable=False)
-    planned = Session.objects.filter(pk=pk, status=Session.Status.PLANNED)
-    if planned.update(status=Session.Status.SKIPPED):
+    session = get_object_or_404(Session, pk=pk, is_reusable=False)
+    try:
+        services.skip_session(session)
+    except ValidationError as error:
+        messages.error(request, error.message)
+    else:
         messages.success(request, "Session skipped.")
-    return redirect("planning:session-edit", pk)
+    return redirect(session_url(session))
 
 
 @require_POST
 def session_undo_skip(request, pk):
-    get_object_or_404(Session, pk=pk)
+    session = get_object_or_404(Session, pk=pk)
     skipped = Session.objects.filter(pk=pk, status=Session.Status.SKIPPED)
     if skipped.update(status=Session.Status.PLANNED):
         messages.success(request, "Session planned again.")
-    return redirect("planning:session-edit", pk)
+    return redirect(session_url(session))
 
 
 @require_POST
@@ -421,16 +477,20 @@ def session_replace(request, pk):
         messages.error(request, error.message)
     else:
         messages.success(request, "Session replaced.")
-    return redirect("planning:session-edit", pk)
+    return redirect(session_url(session))
 
 
 @require_POST
 def session_undo_replace(request, pk):
     session = get_object_or_404(Session.objects.select_related("replacement"), pk=pk)
     if hasattr(session, "replacement"):
-        services.delete_session(session.replacement)
-        messages.success(request, "Session planned again.")
-    return redirect("planning:session-edit", pk)
+        try:
+            services.delete_session(session.replacement)
+        except ValidationError:
+            messages.error(request, "Delete the log of the outdoor session first.")
+        else:
+            messages.success(request, "Session planned again.")
+    return redirect(session_url(session))
 
 
 @form_view
@@ -452,13 +512,17 @@ def session_save_reusable(request, pk):
     session = get_object_or_404(Session, pk=pk, is_reusable=False)
     services.save_as_reusable(session)
     messages.success(request, "Saved as reusable.")
-    return redirect("planning:session-edit", pk)
+    return redirect(session_url(session))
 
 
 @require_POST
 def session_delete(request, pk):
     session = get_object_or_404(Session, pk=pk)
-    services.delete_session(session)
+    try:
+        services.delete_session(session)
+    except ValidationError as error:
+        messages.error(request, error.message)
+        return redirect(session_url(session))
     messages.success(request, "Session deleted.")
     if session.week_id:
         return redirect("planning:week-detail", session.week_id)
@@ -479,6 +543,7 @@ def sections_response(request, session):
 
 
 @form_view
+@edits_plan("pk", "session_pk")
 def section_new(request, session_pk):
     session = get_object_or_404(Session, pk=session_pk)
     position = session.sections.count() + 1
@@ -486,22 +551,24 @@ def section_new(request, session_pk):
     if form.is_valid():
         form.save()
         return redirect("planning:session-edit", session_pk)
-    return render_form(request, form, "New section", session_back(session))
+    return render_form(request, form, "New section", editor_back(session))
 
 
 @form_view
+@edits_plan("sections")
 def section_edit(request, pk):
     section = get_object_or_404(Section.objects.select_related("session"), pk=pk)
     form = SectionForm(request.POST or None, instance=section)
     if form.is_valid():
         form.save()
         return redirect("planning:session-edit", section.session_id)
-    back = session_back(section.session)
+    back = editor_back(section.session)
     template = "planning/section_edit.html"
     return render_form(request, form, "Edit section", back, template, section=section)
 
 
 @require_POST
+@edits_plan("sections")
 def section_delete(request, pk):
     section = get_object_or_404(Section.objects.select_related("session"), pk=pk)
     services.delete_section(section)
@@ -510,6 +577,7 @@ def section_delete(request, pk):
 
 
 @require_POST
+@edits_plan("sections")
 def section_move(request, pk):
     section = get_object_or_404(Section.objects.select_related("session"), pk=pk)
     form = MoveForm(request.POST)
@@ -520,22 +588,19 @@ def section_move(request, pk):
 
 
 @require_safe
+@edits_plan("sections")
 def exercise_pick(request, pk):
     section = get_object_or_404(Section.objects.select_related("session"), pk=pk)
-    exercises = list(Exercise.objects.filter(is_archived=False))
-    groups = [
-        (category.label, [e for e in exercises if e.category == category])
-        for category in Exercise.Category
-    ]
     context = {
         "section": section,
-        "groups": [group for group in groups if group[1]],
-        "back": session_back(section.session),
+        "groups": exercises_by_category(),
+        "back": editor_back(section.session),
     }
     return render(request, "planning/exercise_pick.html", context)
 
 
 @form_view
+@edits_plan("sections", "section_pk")
 def planned_new(request, section_pk, exercise_pk):
     section = get_object_or_404(Section, pk=section_pk)
     exercise = get_object_or_404(Exercise, pk=exercise_pk, is_archived=False)
@@ -552,6 +617,7 @@ def planned_new(request, section_pk, exercise_pk):
 
 
 @form_view
+@edits_plan("sections__exercises")
 def planned_edit(request, pk):
     planned = get_object_or_404(
         PlannedExercise.objects.select_related("exercise", "section__session"), pk=pk
@@ -560,12 +626,13 @@ def planned_edit(request, pk):
     if form.is_valid():
         form.save()
         return redirect("planning:session-edit", planned.section.session_id)
-    back = session_back(planned.section.session)
+    back = editor_back(planned.section.session)
     template = "planning/planned_form.html"
     return render_form(request, form, planned.exercise.name, back, template, planned=planned)
 
 
 @require_POST
+@edits_plan("sections__exercises")
 def planned_delete(request, pk):
     planned = get_object_or_404(PlannedExercise.objects.select_related("section"), pk=pk)
     services.delete_planned_exercise(planned)
@@ -574,6 +641,7 @@ def planned_delete(request, pk):
 
 
 @require_POST
+@edits_plan("sections__exercises")
 def planned_move(request, pk):
     planned = get_object_or_404(PlannedExercise.objects.select_related("section__session"), pk=pk)
     form = MoveForm(request.POST)

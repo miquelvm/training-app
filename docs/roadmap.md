@@ -33,12 +33,12 @@ Project setup, settings, login, base template, navigation, design tokens, core c
 
 ### 5. Logging (LO1–LO10)
 - [ ] A session done exactly as planned is logged in under a minute
-- [ ] Leaving and returning to a partial log loses nothing
-- [ ] Plan and actual values can be compared after completion
+- [x] Leaving and returning to a partial log loses nothing
+- [x] Plan and actual values can be compared after completion
 - [ ] The paper log is no longer needed
-- [ ] Style tags are preloaded
-- [ ] The plan of a completed session is read-only until the log is reopened
-- [ ] A logged session cannot be deleted or moved by a program, mesocycle or week change
+- [x] Style tags are preloaded
+- [x] The plan of a completed session is read-only until the log is reopened
+- [x] A logged session cannot be deleted or moved by a program, mesocycle or week change
 
 ### 6. Tests and progress (TE1–TE3, PR1–PR4)
 - [ ] Past results can be entered with their original dates
@@ -54,6 +54,7 @@ DA1 and DA4 belong to step 1. The pre-update database copy is part of the update
 
 Not ordered. Do not prepare code for these.
 
+- Climb filters: type, and sent or not sent
 - Style-tag balance, readiness and RPE trends, mesocycle comparison
 - Loads calculated from test results
 - CSV export, automatic off-device backups

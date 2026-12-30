@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}{{ climb.name }}{% endblock %}
+{% block content %}
+<a class="back-link" href="{% url 'logbook:climb-list' %}">{% icon "chevron-left" %} Climbs</a>
+<div class="page-head">
+  <h1>{{ climb.name }}</h1>
+  <a class="button" href="{% url 'logbook:climb-edit' climb.pk %}">Edit</a>
+</div>
+<p class="muted">{{ climb.get_kind_display }} · V{{ climb.grade }}{% if climb.place %} · {{ climb.place }}{% endif %}</p>
+{% if climb.notes %}<p>{{ climb.notes|linebreaksbr }}</p>{% endif %}
+<section class="section">
+  <h2>Sessions</h2>
+  {% if climb.attempts.all %}
+    <ul class="card link-list">
+      {% for attempt in climb.attempts.all %}
+        <li>
+          <a class="link-list__item" href="{% url 'logbook:session-detail' attempt.session_log.session_id %}">
+            {{ attempt.session_log.session.date|date:"j M Y" }}
+            <span class="link-list__meta">{% include "logbook/_attempt_result.html" %}</span>
+          </a>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    {% include "components/empty.html" with text="Not tried yet." %}
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,5 @@
+<span>
+  <span class="fold__title">{{ entry.exercise.name }}</span>
+  {% if entry.planned.summary %}<span class="entry__plan">{{ entry.planned.summary }}</span>{% endif %}
+  {% if entry.planned.target_note %}<span class="entry__plan">{{ entry.planned.target_note }}</span>{% endif %}
+</span>

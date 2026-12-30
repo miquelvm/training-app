@@ -48,11 +48,11 @@ Replace a written plan and paper log with one app that shows what to train today
 
 ### Logging
 - **LO1** View a session as one list with expandable exercises.
-- **LO2** Log at any time. A partial log is saved and can be finished later.
+- **LO2** Log at any time. A partial log is saved and can be finished later. A log can be deleted.
 - **LO3** Mark each exercise done or not done. "Done" copies the planned values in one tap.
 - **LO4** Edit reps, time and load per set, and per hand where relevant.
 - **LO5** Tally flashes, sends and failed tries per V grade, from V0 to V17.
-- **LO6** Optionally record named climbs (projects, board benchmarks) and follow them across sessions.
+- **LO6** Optionally record named climbs (gym, Moonboard 40° or 25°, spraywall, outdoors), graded V0 to V10, and follow them across sessions.
 - **LO7** Optional style tags on climbing exercises.
 - **LO8** Readiness 1–5, session RPE 1–10, outcome and notes.
 - **LO9** Outcomes:

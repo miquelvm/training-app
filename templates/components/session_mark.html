@@ -1,3 +1,9 @@
-<span class="mark mark--{{ session.status }}" role="img" aria-label="{{ session.get_kind_display }}, {{ session.get_status_display|lower }}">
+{% if session.is_completed %}
+<span class="mark mark--{{ session.log.outcome }}" role="img" aria-label="{{ session.get_kind_display }}, {{ session.log.get_outcome_display }}">
+  {% outcome_icon session.log.outcome %}
+</span>
+{% else %}
+<span class="mark mark--{{ session.status }}" role="img" aria-label="{{ session.get_kind_display }}, {% if session.is_logged %}unfinished{% else %}{{ session.get_status_display|lower }}{% endif %}">
   {% if session.status == "skipped" %}{% icon "skip-forward" %}{% elif session.status == "replaced" %}{% icon "arrow-right-left" %}{% endif %}
 </span>
+{% endif %}

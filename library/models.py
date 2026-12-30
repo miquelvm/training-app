@@ -43,4 +43,14 @@ class Exercise(models.Model):
 
     @property
     def is_used(self):
-        return self.planned_exercises.exists()
+        return self.planned_exercises.exists() or self.exercise_logs.exists()
+
+
+class StyleTag(models.Model):
+    name = models.CharField(max_length=40, unique=True)
+
+    class Meta:
+        ordering = ["name"]
+
+    def __str__(self):
+        return self.name

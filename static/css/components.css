@@ -109,6 +109,12 @@
   background: var(--sunk);
 }
 
+.button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
 .button--primary {
   border-color: var(--accent);
   background: var(--accent);
@@ -209,11 +215,13 @@ fieldset.field {
   accent-color: var(--accent);
 }
 
-form:has([value="climbing"]:checked) .field--not-climbing {
+form:has([value="climbing"]:checked) .field--not-climbing,
+form:not(:has([value="outdoors"]:checked)) .field--outdoors {
   display: none;
 }
 
-.field .errorlist {
+.field .errorlist,
+.field-error {
   color: var(--danger);
   font: var(--type-label);
 }
@@ -306,6 +314,45 @@ form:has([value="climbing"]:checked) .field--not-climbing {
   color: var(--accent-strong);
 }
 
+.badge:has(.icon) {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+}
+
+.badge .icon {
+  width: 1rem;
+  height: 1rem;
+}
+
+.badge--great,
+.mark--great,
+.outcomes__great {
+  background: var(--great-bg);
+  color: var(--great-text);
+}
+
+.badge--ok,
+.mark--ok,
+.outcomes__ok {
+  background: var(--ok-bg);
+  color: var(--ok-text);
+}
+
+.badge--bad,
+.mark--bad,
+.outcomes__bad {
+  background: var(--bad-bg);
+  color: var(--bad-text);
+}
+
+.badge--injured,
+.mark--injured,
+.outcomes__injured {
+  background: var(--injured-bg);
+  color: var(--injured-text);
+}
+
 .badges {
   display: flex;
   flex-wrap: wrap;
@@ -373,6 +420,17 @@ button.link-list__item {
   font-weight: 600;
 }
 
+.with-action {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.with-action .session-card {
+  flex: 1;
+  min-width: 0;
+}
+
 /* A card that opens */
 
 .fold[open] {
@@ -406,6 +464,286 @@ button.link-list__item {
 
 .fold[open] .fold__head > .icon {
   transform: rotate(180deg);
+}
+
+.fold__head--flat {
+  margin: 0;
+  cursor: auto;
+}
+
+/* Exercise in a log. "Done" sits beside the closed row and inside the open one. */
+
+.entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 var(--space-3);
+  align-items: center;
+}
+
+.entry:has(> [open]) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.entry > [open] + .entry__quick,
+.entry__quick:empty {
+  display: none;
+}
+
+.entry__content {
+  padding-top: var(--space-2);
+}
+
+.entry__plan {
+  display: block;
+  color: var(--muted);
+}
+
+.sets {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.set-row {
+  display: grid;
+  grid-template-columns: 3.25rem repeat(auto-fit, minmax(3.5rem, 1fr));
+  gap: var(--space-2);
+  align-items: center;
+  max-width: 28rem;
+}
+
+.set-row__head {
+  text-align: center;
+}
+
+.set-row__value {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--touch);
+  padding: 0;
+  border: 1px solid var(--control);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  font: var(--type-value);
+  text-align: center;
+}
+
+.set-row__value[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+
+/* Grade tally: a tap adds 1. "Edit" turns the counts into fields. */
+
+.tally__row {
+  display: grid;
+  grid-template-columns: 2.5rem repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+  align-items: center;
+  max-width: 28rem;
+}
+
+.tally__row.label {
+  text-align: center;
+}
+
+.tally__add {
+  width: 100%;
+  min-height: var(--touch);
+  padding: 0;
+  border: 1px solid var(--control);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  font: var(--type-value);
+  cursor: pointer;
+}
+
+.tally__add:active {
+  background: var(--accent-soft);
+}
+
+.tally:has(.tally__edit:checked) .tally__add,
+.tally:not(:has(.tally__edit:checked)) .set-row__value {
+  display: none;
+}
+
+.add-grade {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.add-grade .field {
+  min-width: 5rem;
+}
+
+/* Choices shown as buttons: scales, outcomes and style tags */
+
+.scale,
+.outcomes,
+.chips {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  max-width: 28rem;
+  padding: 0;
+  border: 0;
+}
+
+.scale {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.outcomes {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.chips[hidden] {
+  display: none;
+}
+
+:is(.scale, .outcomes, .chips) legend {
+  padding: 0 0 var(--space-1);
+  font: var(--type-label);
+}
+
+:is(.scale, .outcomes, .chips) label {
+  position: relative;
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: center;
+  min-height: var(--touch);
+  border-radius: var(--radius-control);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+:is(.scale, .chips) label {
+  border: 1px solid var(--control);
+  background: var(--surface);
+}
+
+.chips label {
+  padding-inline: var(--space-3);
+  font: var(--type-label);
+}
+
+:is(.scale, .outcomes, .chips) input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+:is(.scale, .outcomes, .chips) label:has(:focus-visible) {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.scale label:has(:checked) {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--surface);
+}
+
+.chips label:has(:checked) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.outcomes label:has(:checked) {
+  box-shadow: 0 0 0 2px var(--bg), 0 0 0 5px var(--accent);
+}
+
+form:has([name="outcome"]:checked) .outcome-error,
+form:not(:has([value="injured"]:checked)) .field--injury {
+  display: none;
+}
+
+.attempt {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-4);
+  align-items: end;
+  max-width: 28rem;
+}
+
+/* Result of saving one part of the log */
+
+.save-status {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  color: var(--muted);
+  font: var(--type-label);
+}
+
+.save-status > * {
+  margin-top: var(--space-2);
+}
+
+/* Stays in view above the bottom bar */
+
+.sticky {
+  position: sticky;
+  bottom: calc(var(--nav-height) + var(--space-3));
+  display: grid;
+}
+
+@media (min-width: 64rem) {
+  .sticky {
+    bottom: var(--space-5);
+    justify-self: start;
+  }
+}
+
+.log__finish {
+  display: grid;
+  margin-top: var(--space-4);
+}
+
+@media (min-width: 64rem) {
+  .log__finish {
+    justify-self: start;
+  }
+}
+
+/* Table */
+
+.table {
+  width: 100%;
+  max-width: 28rem;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.table th:first-child {
+  width: 3.75rem;
+}
+
+.table :is(th, td) {
+  padding: var(--space-2) var(--space-2) var(--space-2) 0;
+  border-top: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.table thead th {
+  border-top: 0;
+}
+
+.table th {
+  color: var(--muted);
+  font: var(--type-label);
+}
+
+.table--numbers :is(th, td):not(:first-child) {
+  text-align: right;
 }
 
 /* Exercise row */
@@ -638,6 +976,16 @@ button.link-list__item {
     display: block;
     color: var(--muted);
   }
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-5);
+}
+
+.facts__wide {
+  width: 100%;
 }
 
 .facts dt {

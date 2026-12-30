@@ -4,9 +4,10 @@ from django.apps import apps
 from django.db import IntegrityError, transaction
 from django.test import TestCase
 
-from library.models import Exercise
+from library.models import Exercise, StyleTag
 
 preload_migration = import_module("library.migrations.0002_preload_exercises")
+style_migration = import_module("library.migrations.0004_preload_style_tags")
 
 
 class ExerciseConstraintTests(TestCase):
@@ -41,3 +42,10 @@ class PreloadTests(TestCase):
         preload_migration.preload(apps, None)
         self.assertEqual(Exercise.objects.count(), total)
         self.assertEqual(Exercise.objects.get(name__iexact="bench press").notes, "Mine")
+
+    def test_style_tags_are_preloaded_once(self):
+        names = list(StyleTag.objects.values_list("name", flat=True))
+        self.assertEqual(len(names), 9)
+        StyleTag.objects.filter(name="Sloper").update(name="SLOPER")
+        style_migration.preload(apps, None)
+        self.assertEqual(StyleTag.objects.count(), 9)

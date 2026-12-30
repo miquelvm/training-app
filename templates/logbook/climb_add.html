@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Add climb{% endblock %}
+{% block content %}
+{% include "components/back.html" %}
+<div class="page-head">
+  <h1>Add climb</h1>
+  <a class="button button--primary" href="{% url 'logbook:climb-add-new' session.pk %}">New climb</a>
+</div>
+{% if climbs %}
+  <form method="post">
+    {% csrf_token %}
+    <ul class="card link-list">
+      {% for climb in climbs %}
+        <li>
+          <button class="link-list__item" name="climb" value="{{ climb.pk }}">
+            {{ climb.name }}
+            <span class="link-list__meta">V{{ climb.grade }}</span>
+          </button>
+        </li>
+      {% endfor %}
+    </ul>
+  </form>
+{% else %}
+  {% include "components/empty.html" with text="No other climbs." %}
+{% endif %}
+{% endblock %}

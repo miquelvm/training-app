@@ -1,6 +1,6 @@
-{# url, label, title; optional text, action, id and is_safe for actions that delete nothing #}
+{# url, label, title; optional text, action, id, button_class and is_safe for actions that delete nothing #}
 {% with id=id|default:"delete-dialog" action=action|default:label %}
-<button class="button{% if not is_safe %} button--danger{% endif %}" type="button" command="show-modal" commandfor="{{ id }}">{{ label }}</button>
+<button class="{% if button_class %}{{ button_class }}{% else %}button{% if not is_safe %} button--danger{% endif %}{% endif %}" type="button" command="show-modal" commandfor="{{ id }}">{{ label }}</button>
 <dialog class="dialog" id="{{ id }}" closedby="any" aria-labelledby="{{ id }}-title">
   <form class="stack" method="post" action="{{ url }}">
     {% csrf_token %}
