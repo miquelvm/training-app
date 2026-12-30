@@ -2,7 +2,7 @@
 
 One step at a time. A step is finished when its checks pass, it runs on the Pi, and the user accepts it.
 
-**Current step: 7. Data.** Steps 1 to 6 are finished and run on the Pi.
+**Current step: none.** The MVP, steps 1 to 7, is finished and runs on the Pi.
 
 ## MVP
 
@@ -45,7 +45,7 @@ Project setup, settings, login, base template, navigation, design tokens, core c
 - [x] Each view has a useful empty state and a table alternative
 
 ### 7. Data (DA2–DA3)
-- [ ] A downloaded file has been restored successfully once
+- [x] A downloaded file has been restored successfully once
 - [x] The reminder appears after 30 days and clears after a download
 
 DA1 and DA4 belong to step 1. The pre-update database copy is part of the update script, also in step 1.
