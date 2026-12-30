@@ -2,7 +2,7 @@
 
 One step at a time. A step is finished when its checks pass, it runs on the Pi, and the user accepts it.
 
-**Current step: 5. Logging.** Steps 1 to 4 are finished and run on the Pi.
+**Current step: 6. Tests and progress.** Steps 1 to 5 are finished and run on the Pi.
 
 ## MVP
 
@@ -32,10 +32,10 @@ Project setup, settings, login, base template, navigation, design tokens, core c
 - [x] Home is correct on training days, rest days and outside a program
 
 ### 5. Logging (LO1–LO10)
-- [ ] A session done exactly as planned is logged in under a minute
+- [x] A session done exactly as planned is logged in under a minute
 - [x] Leaving and returning to a partial log loses nothing
 - [x] Plan and actual values can be compared after completion
-- [ ] The paper log is no longer needed
+- [x] The paper log is no longer needed
 - [x] Style tags are preloaded
 - [x] The plan of a completed session is read-only until the log is reopened
 - [x] A logged session cannot be deleted or moved by a program, mesocycle or week change
