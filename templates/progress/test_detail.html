@@ -1,0 +1,15 @@
+{% extends "progress/_page.html" %}
+{% block title %}{{ test.name }}{% endblock %}
+{% block content %}
+<a class="back-link" href="{% url 'progress:test-progress' %}">{% icon "chevron-left" %} Tests</a>
+<div class="page-head">
+  <h1>{{ test.name }}</h1>
+  <a class="button button--primary" href="{% url 'progress:result-new' test.pk %}">Add result</a>
+</div>
+{% if test.grip %}<p class="muted">{{ test.get_grip_display }}</p>{% endif %}
+{% if rows %}
+  {% include "progress/_history.html" with title="Results, "|add:test.unit edit_test=test %}
+{% else %}
+  {% include "components/empty.html" with text="No results yet." %}
+{% endif %}
+{% endblock %}

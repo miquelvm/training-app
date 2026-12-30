@@ -97,11 +97,17 @@ Test ─< TestResult          AppState (single row)
 
 **Test**: `name`, `protocol`, `unit`, `grip`, `per_hand`, `show_bodyweight_percent`, `percent_of` (optional, another Test), `is_archived`
 - One test gives one number. RFD is two tests: 20–80% and 0–200 ms.
-- `percent_of` uses the other test's latest result on or before the same date, for the same side if both have sides.
+- `unit` and `per_hand` cannot change once the test has results or another test uses it.
+- `percent_of` needs a test with the same unit and the same `per_hand`. It uses the other test's latest result on or before the same date, for the same side.
 
 **TestResult**: `test`, `date`, `side`, `value`, `bodyweight_kg`, `notes`. Unique per test, date and side.
+- The form shows both hands of a day together, with one bodyweight and one note. One hand is enough.
+- The date is today or earlier.
 
-Nothing calculated is stored. Percentages, totals and chart data come from queries.
+Nothing calculated is stored. Percentages, totals and chart data come from queries:
+- **Sends and load** count on the date of the session, planned or not. Partial logs count.
+- **Load** is the heaviest set of each day, separate for each grip in the plan. A set with both hands counts for each hand if others were logged per hand.
+- **Sessions** count in the week they were planned for, and only completed logs count as done. One-off sessions are left out. An outdoor replacement counts once, as the replaced session.
 
 ## core
 

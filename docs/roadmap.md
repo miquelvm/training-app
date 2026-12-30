@@ -41,8 +41,8 @@ Project setup, settings, login, base template, navigation, design tokens, core c
 - [x] A logged session cannot be deleted or moved by a program, mesocycle or week change
 
 ### 6. Tests and progress (TE1–TE3, PR1–PR4)
-- [ ] Past results can be entered with their original dates
-- [ ] Each view has a useful empty state and a table alternative
+- [x] Past results can be entered with their original dates
+- [x] Each view has a useful empty state and a table alternative
 
 ### 7. Data (DA2–DA3)
 - [ ] A downloaded file has been restored successfully once

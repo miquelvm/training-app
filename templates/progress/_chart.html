@@ -1,0 +1,11 @@
+{# chart, legend, title; the table comes from the including page #}
+<h2>{{ title }}</h2>
+{% if legend %}
+  <ul class="legend">
+    {% for label in legend %}<li class="legend__item legend__item--{{ chart.type }}">{{ label }}</li>{% endfor %}
+  </ul>
+{% endif %}
+<div class="chart">
+  <canvas data-chart="chart-data" role="img" aria-label="Chart of the table below"></canvas>
+</div>
+{{ chart|json_script:"chart-data" }}

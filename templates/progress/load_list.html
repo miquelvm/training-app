@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Load{% endblock %}
+{% block content %}
+<a class="back-link" href="{% url 'progress:index' %}">{% icon "chevron-left" %} Progress</a>
+<h1>Load</h1>
+{% if loads %}
+  <ul class="card link-list">
+    {% for each in loads %}
+      <li>
+        <a class="link-list__item" href="{% if each.grip %}{% url 'progress:load-detail' each.exercise_log.exercise_id each.grip %}{% else %}{% url 'progress:load-detail' each.exercise_log.exercise_id %}{% endif %}">
+          <span>
+            {{ each.exercise_log.exercise.name }}{% if each.grip_label %} · {{ each.grip_label }}{% endif %}
+            <span class="link-list__detail">{{ each.summary }} · {{ each.date|date:"j M Y" }}</span>
+          </span>
+        </a>
+      </li>
+    {% endfor %}
+  </ul>
+{% else %}
+  {% include "components/empty.html" with text="No loads logged." %}
+{% endif %}
+{% endblock %}

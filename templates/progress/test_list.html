@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}{% if archived %}Archived{% else %}Tests{% endif %}{% endblock %}
+{% block content %}
+{% if archived %}
+  <a class="back-link" href="{% url 'progress:test-list' %}">{% icon "chevron-left" %} Tests</a>
+  <h1>Archived</h1>
+{% else %}
+  <a class="back-link" href="{% url 'core:more' %}">{% icon "chevron-left" %} More</a>
+  <div class="page-head">
+    <h1>Tests</h1>
+    <a class="button button--primary" href="{% url 'progress:test-new' %}">Add test</a>
+  </div>
+{% endif %}
+{% if tests %}
+  <ul class="card link-list">
+    {% for test in tests %}
+      <li>
+        <a class="link-list__item" href="{% url 'progress:test-edit' test.pk %}">
+          {{ test.name }}
+          <span class="link-list__meta">{{ test.unit }}</span>
+        </a>
+      </li>
+    {% endfor %}
+  </ul>
+{% elif archived %}
+  {% include "components/empty.html" with text="No archived tests." %}
+{% else %}
+  {% include "components/empty.html" with text="No tests." %}
+{% endif %}
+{% if not archived %}
+  <a class="back-link" href="{% url 'progress:test-archived' %}">Archived</a>
+{% endif %}
+{% endblock %}

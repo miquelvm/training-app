@@ -208,6 +208,10 @@ fieldset.field {
   font: var(--type-body);
 }
 
+.field--check .field__help {
+  grid-column: 2;
+}
+
 .field--check input {
   min-height: 0;
   height: 1.5rem;
@@ -399,6 +403,16 @@ button.link-list__item {
   margin-left: auto;
   color: var(--muted);
   font: var(--type-label);
+}
+
+.link-list__detail {
+  display: block;
+  color: var(--muted);
+  font: var(--type-label);
+}
+
+.link-list__item:has(.link-list__detail) {
+  padding-block: var(--space-2);
 }
 
 .link-list li + li {
@@ -744,6 +758,115 @@ form:not(:has([value="injured"]:checked)) .field--injury {
 
 .table--numbers :is(th, td):not(:first-child) {
   text-align: right;
+}
+
+.table--numbers :is(th, td):last-child {
+  padding-right: 0;
+}
+
+.table--dates th:first-child {
+  width: 6.5rem;
+}
+
+.table--names th:first-child {
+  width: 30%;
+}
+
+.table__detail {
+  display: block;
+  color: var(--muted);
+  font: var(--type-label);
+}
+
+/* Latest results: one column per hand */
+
+.results {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-6);
+}
+
+.results__value {
+  font: var(--type-value);
+}
+
+/* Chart */
+
+.chart {
+  position: relative;
+  width: 100%;
+  max-width: 30rem;
+}
+
+.legend {
+  display: flex;
+  gap: var(--space-4);
+  font: var(--type-label);
+}
+
+.legend__item {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.legend__item::before {
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 0.1875rem;
+  content: "";
+}
+
+.legend__item--line::before {
+  background: var(--chart-1);
+}
+
+.legend__item--line + .legend__item--line::before {
+  background: var(--chart-2);
+}
+
+.legend__item--bar::before {
+  background: var(--chart-flash);
+}
+
+.legend__item--bar + .legend__item--bar::before {
+  background: var(--chart-send);
+}
+
+/* Meter: a part of a whole */
+
+.meter {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-1) var(--space-3);
+  max-width: 30rem;
+}
+
+.meter__value {
+  font-weight: 600;
+}
+
+.meter__bar {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 0.5rem;
+  overflow: hidden;
+  border: 0;
+  border-radius: 99px;
+  background: var(--sunk);
+  appearance: none;
+}
+
+.meter__bar::-webkit-progress-bar {
+  background: var(--sunk);
+}
+
+.meter__bar::-webkit-progress-value {
+  background: var(--chart-1);
+}
+
+.meter__bar::-moz-progress-bar {
+  background: var(--chart-1);
 }
 
 /* Exercise row */

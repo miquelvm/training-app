@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Sessions{% endblock %}
+{% block content %}
+<a class="back-link" href="{% url 'progress:index' %}">{% icon "chevron-left" %} Progress</a>
+<h1>Sessions</h1>
+{% if not program %}
+  {% include "components/empty.html" with text="No program." %}
+  <div class="actions"><a class="button button--primary" href="{% url 'planning:plan' %}">Plan</a></div>
+{% else %}
+  {% if previous %}{% url "progress:session-counts" previous.pk as previous_url %}{% endif %}
+  {% if next %}{% url "progress:session-counts" next.pk as next_url %}{% endif %}
+  {% include "progress/_pager.html" with kind="program" title=program.name %}
+  {% for name, counts in groups %}
+    <div class="card stack">
+      <h2>{{ name }}</h2>
+      <ul class="stack">
+        {% for each in counts %}
+          <li class="meter">
+            <span>{{ each.name }}</span>
+            <span class="meter__value">{{ each.completed }} of {{ each.total }}</span>
+            <progress class="meter__bar" value="{{ each.completed }}" max="{{ each.total }}" aria-label="{{ each.name }}"></progress>
+          </li>
+        {% endfor %}
+      </ul>
+      <details class="fold">
+        <summary class="fold__head"><span>Show table</span>{% icon "chevron-down" %}</summary>
+        <table class="table table--numbers table--names">
+          <thead>
+            <tr><th scope="col"><span class="visually-hidden">Name</span></th><th scope="col">Done</th><th scope="col">Skipped</th><th scope="col">Replaced</th></tr>
+          </thead>
+          <tbody>
+            {% for each in counts %}
+              <tr><th scope="row">{{ each.name }}</th><td>{{ each.completed }} of {{ each.total }}</td><td>{{ each.skipped }}</td><td>{{ each.replaced }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </details>
+    </div>
+  {% empty %}
+    {% include "components/empty.html" with text="No planned sessions." %}
+  {% endfor %}
+{% endif %}
+{% endblock %}

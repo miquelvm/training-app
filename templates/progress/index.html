@@ -2,5 +2,10 @@
 {% block title %}Progress{% endblock %}
 {% block content %}
 <h1>Progress</h1>
-{% include "components/empty.html" with text="No results yet." %}
+<ul class="card link-list">
+  <li><a class="link-list__item" href="{% url 'progress:test-progress' %}">Tests</a></li>
+  <li><a class="link-list__item" href="{% url 'progress:grades-week' %}">Sends by grade</a></li>
+  <li><a class="link-list__item" href="{% url 'progress:load-list' %}">Load</a></li>
+  <li><a class="link-list__item" href="{% url 'progress:session-counts' %}">Sessions</a></li>
+</ul>
 {% endblock %}

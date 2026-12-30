@@ -1,0 +1,15 @@
+{% extends "progress/_page.html" %}
+{% block title %}Sends by grade{% endblock %}
+{% block content %}
+<a class="back-link" href="{% url 'progress:index' %}">{% icon "chevron-left" %} Progress</a>
+<h1>Sends by grade</h1>
+<div class="segments">
+  <a class="segments__item" href="{% url 'progress:grades-week' %}?week={{ first|date:'Y-m-d' }}" aria-current="true">Week</a>
+  <a class="segments__item" href="{% if week %}{% url 'progress:grades-mesocycle' week.mesocycle_id %}{% else %}{% url 'progress:grades-mesocycle' %}{% endif %}">Mesocycle</a>
+</div>
+{% with first_text=first|date:"j M" last_text=last|date:"j M Y" previous_text=previous|date:"Y-m-d" next_text=next|date:"Y-m-d" %}
+  {% include "progress/_pager.html" with kind="week" title=first_text|add:" – "|add:last_text previous_url="?week="|add:previous_text next_url="?week="|add:next_text %}
+{% endwith %}
+{% if week %}<p class="muted">{{ week.mesocycle.name }} · {{ week }} of {{ week.week_total }}</p>{% endif %}
+{% include "progress/_grades.html" with empty="No sends this week." %}
+{% endblock %}

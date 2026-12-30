@@ -21,6 +21,11 @@
   --injured-bg: #2a2724;
   --injured-text: #fffdfa;
 
+  --chart-1: #3a6ea8;
+  --chart-2: #c27bb0;
+  --chart-flash: #35608f;
+  --chart-send: #8fb3d9;
+
   --font: "Hanken Grotesk", system-ui, sans-serif;
   --type-title: 650 1.625rem / 2rem var(--font);
   --type-heading: 600 1.1875rem / 1.625rem var(--font);

@@ -41,3 +41,7 @@ Newest last. Do not rewrite an entry: add a new one that replaces it, and mark t
 | D-33 | A tally button adds 1; an Edit checkbox turns counts into inputs | A button and a number do not both fit at 360 px | Tapping the number to edit it | Agreed |
 | D-34 | Set rows are plain inputs, and a typed value fills later empty sets | Three values per set fit on a phone; the same load is typed once | Minus and plus buttons | Agreed |
 | D-35 | A log can be deleted | Otherwise a log made by mistake blocks its session forever | Reopening only | Agreed |
+| D-36 | Sends and load count on the day of the session, planned or not | A week shows everything climbed, outdoors too | The planned week only | Agreed |
+| D-37 | Partial logs count for sends and load, not for completed sessions | The climbing happened | Completed logs only | Agreed |
+| D-38 | Load history is separate for each grip | Loads of different grips do not compare | One line per exercise | Agreed |
+| D-39 | Tests and Load open a list before the chart | Shows every latest value at once | A chart with a picker | Agreed |

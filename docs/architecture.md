@@ -16,7 +16,7 @@ Phone / desktop ── home network or Tailscale ──> Gunicorn ── Django 
 | whitenoise | Static files |
 | ruff (development only) | Lint and format |
 | htmx 2.0.11, one file in the repository | Partial page updates |
-| Chart.js 4.x, one file in the repository | Charts, loaded only on progress pages |
+| Chart.js 4.6.4, one file in the repository | Charts, loaded only on progress pages |
 
 Nothing loads from a CDN. Adding anything needs approval: see [conventions.md](conventions.md#dependencies).
 
@@ -79,7 +79,7 @@ Create `services.py` and `queries.py` only when needed. No repositories, base se
 | `/plan/reusable/` | Reusable sessions |
 | `/sessions/new/?day=YYYY-MM-DD` | Add a one-off session |
 | `/sessions/<id>/`, `/sessions/<id>/edit/`, `/sessions/<id>/log/` | View, plan and log a session |
-| `/progress/` and one page per view | Progress |
+| `/progress/`, `/progress/tests/`, `/progress/grades/`, `/progress/load/`, `/progress/sessions/` | Progress |
 | `/exercises/`, `/climbs/`, `/tests/`, `/settings/` | Under More |
 
 ## HTMX

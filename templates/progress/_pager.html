@@ -1,0 +1,14 @@
+{# title, kind; previous_url and next_url, empty at either end #}
+<div class="pager">
+  {% if previous_url %}
+    <a class="button button--icon" href="{{ previous_url }}" aria-label="Previous {{ kind }}">{% icon "chevron-left" %}</a>
+  {% else %}
+    <span class="button--icon"></span>
+  {% endif %}
+  <h2>{{ title }}</h2>
+  {% if next_url %}
+    <a class="button button--icon" href="{{ next_url }}" aria-label="Next {{ kind }}">{% icon "chevron-right" %}</a>
+  {% else %}
+    <span class="button--icon"></span>
+  {% endif %}
+</div>

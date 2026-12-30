@@ -1,0 +1,21 @@
+{% extends "planning/form.html" %}
+{% block actions %}
+{% if test %}
+  <div class="actions">
+    <a class="button" href="{% url 'progress:test-detail' test.pk %}">Results</a>
+    {% if test.is_archived %}
+      {% url "progress:test-restore" test.pk as archive_url %}
+    {% else %}
+      {% url "progress:test-archive" test.pk as archive_url %}
+    {% endif %}
+    <form method="post" action="{{ archive_url }}">
+      {% csrf_token %}
+      <button class="button">{% if test.is_archived %}Restore{% else %}Archive{% endif %}</button>
+    </form>
+    {% if not test.is_used %}
+      {% url "progress:test-delete" test.pk as url %}
+      {% include "components/confirm.html" with label="Delete" title="Delete "|add:form.initial.name|add:"?" %}
+    {% endif %}
+  </div>
+{% endif %}
+{% endblock %}

@@ -110,6 +110,8 @@ Each lives in `templates/components/` with its styles in `static/css/components.
 | **Set row** | One row of plain number inputs under column headings, without minus and plus: they do not fit on a phone. Per-hand sets show Left and Right. A value typed in an empty set also fills the later empty sets |
 | **Grade tally** | One row per grade in the planned range. Flash, Send and Fail buttons show the count and add 1. **Edit** turns the counts into inputs. "Add grade" for others |
 | **Choices** | Style tags as buttons that stay pressed, like the scale |
+| **Pager** | Previous and next around a heading, such as a week or mesocycle |
+| **Meter** | Name, "3 of 4" and a bar. For completed sessions |
 | **Badge** | Short status with text. Not clickable |
 | **Table** | Desktop and chart data, and up to four short columns on phones, such as Set, Plan and Actual. Numbers right-aligned |
 | **Dialog** | Native `<dialog>`. Bottom sheet on phones, centered on desktop. Confirms destructive actions only. Opened with `command` and `commandfor`, no JavaScript |
@@ -123,7 +125,7 @@ Each lives in `templates/components/` with its styles in `static/css/components.
 - **Log:** the same list, editable. "Done" on a closed row fills in the plan; open the row to edit it. **All as planned** marks every unanswered exercise. Then readiness, RPE, outcome, notes and **Finish**, the only primary button; Done and Not done are secondary.
 - **Calendar week:** seven stacked days on phones, today first in view.
 - **Calendar month:** one row per week. The whole row opens that week, because a single day is too narrow to tap.
-- **Progress:** four links, each opening one view with one main chart.
+- **Progress:** four links. Tests and Load open a list with the latest values, and each item opens its chart. Sends by grade and Sessions open directly. Results are added and edited here; tests are defined under More.
 
 ## Interaction
 
@@ -146,11 +148,11 @@ Lucide, copied individually into `static/icons.svg` and used through `<use>`. 20
 
 ## Charts
 
-- Colors: `#3A6EA8` first, `#C27BB0` second. Right hand is always the first, left the second. This pair was checked for color-blind separation. Never use outcome colors for ordinary series.
+- Colors are the `--chart-` tokens: `#3A6EA8` first, `#C27BB0` second. Right hand is always the first, left the second. This pair was checked for color-blind separation. Never use outcome colors for ordinary series.
 - Flash and send are steps of one hue: `#35608F` flash, `#8FB3D9` send.
 - Charts are at most 480 px wide, so their text stays in proportion.
 - At most two series. For more, use separate small charts. Never two vertical axes.
-- Lines 2 px, points 8 px, grid `--sunk`. Text uses text tokens, never the series color.
+- Lines 2 px, points 8 px, or 4 px with more than 20 points, grid `--sunk`. Text uses text tokens, never the series color.
 - Tapping shows exact values. Every chart has a one-line title, a legend if it has two series, and a "Show table" option.
 - With fewer than two points, show the value instead of a chart.
 

@@ -1,0 +1,12 @@
+{% extends "planning/form.html" %}
+{% block intro %}
+{% if test.protocol %}<p class="muted">{{ test.protocol|linebreaksbr }}</p>{% endif %}
+{% endblock %}
+{% block actions %}
+{% if day %}
+  <div class="actions">
+    {% url "progress:result-delete" test.pk day|date:"Y-m-d" as url %}
+    {% include "components/confirm.html" with label="Delete" title="Delete this result?" %}
+  </div>
+{% endif %}
+{% endblock %}

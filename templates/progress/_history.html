@@ -1,0 +1,43 @@
+{# latest, latest_day, rows, columns, chart; title and edit_test #}
+<div class="card stack">
+  <h2>Latest · {{ latest_day|date:"j M Y" }}</h2>
+  <dl class="results">
+    {% for label, point in latest %}
+      <div>
+        <dt class="label">{{ label|default:"Result" }}</dt>
+        <dd class="results__value">{{ point.text }}</dd>
+        {% for detail in point.details %}<dd class="label">{{ detail }}</dd>{% endfor %}
+      </div>
+    {% endfor %}
+  </dl>
+</div>
+<div class="card stack">
+  {% if chart %}{% include "progress/_chart.html" %}{% endif %}
+  <details class="fold"{% if not chart %} open{% endif %}>
+    <summary class="fold__head"><span>Show table</span>{% icon "chevron-down" %}</summary>
+    <table class="table table--dates">
+      <thead>
+        <tr><th scope="col">Date</th>{% for column in columns %}<th scope="col">{{ column }}</th>{% endfor %}</tr>
+      </thead>
+      <tbody>
+        {% for day, points in rows %}
+          <tr>
+            <th scope="row">
+              {% if edit_test %}
+                <a class="text-link" href="{% url 'progress:result-edit' edit_test.pk day|date:'Y-m-d' %}">{{ day|date:"j M Y" }}</a>
+              {% else %}
+                {{ day|date:"j M Y" }}
+              {% endif %}
+            </th>
+            {% for point in points %}
+              <td>
+                {{ point.text|default:"–" }}
+                {% for detail in point.details %}<span class="table__detail">{{ detail }}</span>{% endfor %}
+              </td>
+            {% endfor %}
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </details>
+</div>

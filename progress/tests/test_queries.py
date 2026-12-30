@@ -1,0 +1,192 @@
+from datetime import timedelta
+
+from django.test import TestCase
+
+from logbook.models import NamedClimb
+from logbook.tests.helpers import log_session
+from planning import services as planning
+from planning.tests.helpers import (
+    MONDAY,
+    create_exercise,
+    create_program,
+    create_section,
+    create_session,
+    plan_exercise,
+)
+from progress import queries
+
+from .helpers import DAY, add_result, create_test, log_exercise
+
+NEXT_DAY = DAY + timedelta(days=1)
+
+
+class TestHistoryTests(TestCase):
+    def details(self, test, side="both"):
+        return [points[side].details for points in queries.test_history(test).days.values()]
+
+    def test_percent_of_bodyweight_needs_a_bodyweight(self):
+        test = create_test(show_bodyweight_percent=True)
+        add_result(test, 50, bodyweight_kg=80)
+        add_result(test, 50, NEXT_DAY)
+        self.assertEqual(self.details(test), [["62% of bodyweight"], []])
+
+    def test_percent_of_another_test_uses_its_latest_result_until_that_day(self):
+        whole = create_test("Test max")
+        part = create_test("Test endurance", percent_of=whole)
+        for offset, value in [(0, 30), (2, 30), (4, 30)]:
+            add_result(part, value, DAY + timedelta(days=offset))
+        for offset, value in [(1, 40), (2, 60), (5, 100)]:
+            add_result(whole, value, DAY + timedelta(days=offset))
+        self.assertEqual(self.details(part), [[], ["50% of Test max"], ["50% of Test max"]])
+
+    def test_percent_of_another_test_compares_the_same_hand(self):
+        whole = create_test("Test max", per_hand=True)
+        part = create_test("Test endurance", per_hand=True, percent_of=whole)
+        for side, value in [("left", 40), ("right", 60)]:
+            add_result(whole, value, side=side)
+            add_result(part, 30, side=side)
+        self.assertEqual(self.details(part, "left"), [["75% of Test max"]])
+        self.assertEqual(self.details(part, "right"), [["50% of Test max"]])
+
+    def test_percent_of_zero_is_left_out(self):
+        whole = create_test("Test max")
+        part = create_test("Test endurance", percent_of=whole)
+        add_result(whole, 0)
+        add_result(part, 5)
+        self.assertEqual(self.details(part), [[]])
+
+    def test_list_has_only_the_latest_day_of_active_tests(self):
+        test = create_test(per_hand=True)
+        create_test("Test archived", is_archived=True)
+        create_test("Test unused")
+        add_result(test, 40, side="left")
+        for side, value in [("left", 41), ("right", 42)]:
+            add_result(test, value, NEXT_DAY, side=side)
+        latest = {each.name: [r.value for r in each.latest] for each in queries.tests_with_latest()}
+        self.assertEqual(latest, {"Test pull": [41, 42], "Test unused": []})
+
+
+class SendTests(TestCase):
+    def sends(self, first=DAY, last=DAY):
+        rows = queries.sends_by_grade(first, last)
+        return [(row.grade, row.flashes, row.sends) for row in rows]
+
+    def tally(self, grade, flashes=0, sends=0, **extra):
+        entry = log_exercise(name="Test climb", kind="climbing", **extra)
+        entry.tallies.create(grade=grade, flashes=flashes, sends=sends, failed_tries=9)
+        return entry.session_log
+
+    def test_totals_add_tallies_and_named_climbs(self):
+        log = self.tally(4, flashes=2, sends=1)
+        self.tally(4, flashes=1)
+        for name, tries, sent in [("Flashed", 1, True), ("Worked", 3, True), ("Open", 5, False)]:
+            climb = NamedClimb.objects.create(name=name, grade=4)
+            log.climb_attempts.create(named_climb=climb, tries=tries, sent=sent)
+        self.assertEqual(self.sends(), [(4, 4, 2)])
+
+    def test_exercises_not_done_are_left_out(self):
+        self.tally(4, flashes=2, done=False)
+        self.tally(5, flashes=2, done=None)
+        self.assertEqual(self.sends(), [])
+
+    def test_partial_logs_count(self):
+        log = log_session(create_session(date=DAY), completed=False)
+        self.tally(4, flashes=1, log=log)
+        self.assertEqual(self.sends(), [(4, 1, 0)])
+
+    def test_grades_are_hardest_first_without_gaps(self):
+        self.tally(3, flashes=1)
+        self.tally(5, sends=1)
+        self.tally(7)  # Tried, not sent.
+        self.assertEqual(self.sends(), [(5, 0, 1), (4, 0, 0), (3, 1, 0)])
+
+    def test_a_send_counts_on_the_day_of_its_session(self):
+        week = create_program(week_counts=[2]).mesocycles.get().weeks.first()
+        moved = create_session(week, day=6)
+        self.tally(4, flashes=1, log=log_session(moved))
+        planning_day = week.start_date + timedelta(days=8)
+        type(moved).objects.filter(pk=moved.pk).update(date=planning_day)
+        self.assertEqual(self.sends(week.start_date, week.end_date), [])
+        self.assertEqual(self.sends(planning_day, planning_day), [(4, 1, 0)])
+
+    def test_mesocycles_have_their_dates(self):
+        create_program(week_counts=[2, 1])
+        dates = [(each.first_day, each.last_day) for each in queries.dated_mesocycles()]
+        self.assertEqual(
+            dates,
+            [
+                (MONDAY, MONDAY + timedelta(days=13)),
+                (MONDAY + timedelta(days=14), MONDAY + timedelta(days=20)),
+            ],
+        )
+
+
+class LoadTests(TestCase):
+    def history(self, entry, grip=""):
+        history = queries.load_history(entry.exercise_id, grip)
+        return [
+            {side: point.text.replace("\N{NO-BREAK SPACE}", " ") for side, point in points.items()}
+            for points in history.days.values()
+        ]
+
+    def test_heaviest_set_of_each_day(self):
+        entry = log_exercise()
+        for number, (reps, load) in enumerate([(5, 60), (3, 65), (4, 65), (8, 50)], start=1):
+            entry.sets.create(number=number, reps=reps, load_kg=load)
+        entry.sets.create(number=5, reps=20)
+        log_exercise(NEXT_DAY).sets.create(number=1, load_kg=62.5)
+        self.assertEqual(self.history(entry), [{"both": "4 reps · 65 kg"}, {"both": "62.5 kg"}])
+
+    def test_exercises_not_done_are_left_out(self):
+        entry = log_exercise(done=False)
+        entry.sets.create(number=1, load_kg=60)
+        self.assertEqual(self.history(entry), [])
+        self.assertEqual(queries.latest_loads(), [])
+
+    def test_a_set_with_both_hands_counts_for_each_hand(self):
+        entry = log_exercise()
+        entry.sets.create(number=1, side="both", load_kg=30)
+        entry.sets.create(number=2, side="left", load_kg=28)
+        entry.sets.create(number=2, side="right", load_kg=32)
+        self.assertEqual(self.history(entry), [{"left": "30 kg", "right": "32 kg"}])
+
+    def test_grips_are_separate(self):
+        exercise = create_exercise("Test pull", "hang")
+        for day, grip, load in [(DAY, "half_crimp", 40), (NEXT_DAY, "open_hand", 30)]:
+            section = create_section(create_session(date=day))
+            entry = log_exercise(planned=plan_exercise(section, exercise, grip=grip))
+            entry.sets.create(number=1, load_kg=load)
+        self.assertEqual(self.history(entry, "half_crimp"), [{"both": "40 kg"}])
+        self.assertEqual(self.history(entry, "open_hand"), [{"both": "30 kg"}])
+        latest = [(each.grip_label, each.load_kg) for each in queries.latest_loads()]
+        self.assertEqual(latest, [("Half crimp", 40), ("Open hand", 30)])
+
+    def test_list_has_the_latest_day_not_the_heaviest(self):
+        log_exercise().sets.create(number=1, load_kg=80)
+        log_exercise(NEXT_DAY).sets.create(number=1, load_kg=60)
+        self.assertEqual([each.load_kg for each in queries.latest_loads()], [60])
+
+
+class SessionCountTests(TestCase):
+    def test_counts_follow_the_plan(self):
+        program = create_program(week_counts=[1, 2])
+        first, second = program.mesocycles.all()
+        week = first.weeks.get()
+        log_session(create_session(week, 0))
+        log_session(create_session(week, 1), completed=False)
+        planning.skip_session(create_session(week, 2))
+        outdoor = planning.replace_with_outdoor(create_session(week, 3))
+        log_session(outdoor)
+        log_session(create_session(date=week.start_date))  # One-off
+        create_session(second.weeks.first())
+
+        mesocycles, current, weeks = queries.session_counts(program, week.start_date)
+        found = [(c.name, c.total, c.completed, c.skipped, c.replaced) for c in mesocycles]
+        self.assertEqual(found, [("Block 1", 4, 1, 1, 1), ("Block 2", 1, 0, 0, 0)])
+        self.assertEqual((current, [c.name for c in weeks]), ("Block 1", ["Week 1"]))
+
+    def test_weeks_only_show_during_the_program(self):
+        program = create_program(week_counts=[1])
+        create_session(program.mesocycles.get().weeks.get())
+        _, current, weeks = queries.session_counts(program, DAY)
+        self.assertEqual((current, weeks), ("", []))
