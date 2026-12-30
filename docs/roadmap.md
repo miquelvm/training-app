@@ -2,7 +2,7 @@
 
 One step at a time. A step is finished when its checks pass, it runs on the Pi, and the user accepts it.
 
-**Current step: 6. Tests and progress.** Steps 1 to 5 are finished and run on the Pi.
+**Current step: 7. Data.** Steps 1 to 6 are finished and run on the Pi.
 
 ## MVP
 
