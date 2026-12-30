@@ -92,8 +92,11 @@ USE_TZ = True
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 STATICFILES_DIRS = [BASE_DIR / "static"]
-if not DEBUG:
-    # In development, runserver serves static files. WhiteNoise must come right after security.
+if DEBUG:
+    # Runserver serves static files, without telling browsers to check for changes.
+    STORAGES = {"staticfiles": {"BACKEND": "core.storage.DevelopmentStaticFilesStorage"}}
+else:
+    # WhiteNoise must come right after security.
     MIDDLEWARE.insert(1, "whitenoise.middleware.WhiteNoiseMiddleware")
     STORAGES = {
         "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"}

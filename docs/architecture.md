@@ -101,7 +101,7 @@ Create `services.py` and `queries.py` only when needed. No repositories, base se
 
 ## Settings
 
-One `settings.py`, reading environment variables. `DEBUG=1` turns on development mode; then runserver serves static files and WhiteNoise is off. No split settings files or settings package.
+One `settings.py`, reading environment variables. `DEBUG=1` turns on development mode; then runserver serves static files and WhiteNoise is off. In both modes, the URL of a stylesheet or script changes with the file. No split settings files or settings package.
 
 `SECRET_KEY`, `DEBUG`, `ALLOWED_HOSTS`, `DATABASE_PATH`, `TIME_ZONE`
 
