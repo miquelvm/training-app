@@ -19,6 +19,7 @@ from django.db.models import (
 )
 from django.db.models.functions import RowNumber
 
+from library.models import Exercise, StyleTag
 from logbook.models import ClimbAttempt, ClimbTally, ExerciseLog, SessionLog, SetLog
 from logbook.queries import loaded_sets
 from planning.models import Mesocycle, PlannedExercise, Program, Week, format_load
@@ -96,42 +97,45 @@ def test_history(test: Test) -> History:
 
 
 @dataclass
-class GradeSends:
+class GradeCounts:
     grade: int
     flashes: int = 0
     sends: int = 0
-
-    @property
-    def total(self) -> int:
-        return self.flashes + self.sends
+    fails: int = 0
 
 
-def sends_by_grade(first: date, last: date) -> list[GradeSends]:
-    """Sends on these days, hardest grade first, with the empty grades between them."""
+def sends_by_grade(first: date, last: date) -> list[GradeCounts]:
+    """Sends and failed tries on these days, hardest grade first, without gaps."""
     days = (first, last)
     tallied = (
         ClimbTally.objects.filter(
             exercise_log__done=True, exercise_log__session_log__session__date__range=days
         )
         .values_list("grade")
-        .annotate(Sum("flashes"), Sum("sends"))
+        .annotate(Sum("flashes"), Sum("sends"), Sum("failed_tries"))
     )
     attempted = (
-        ClimbAttempt.objects.filter(sent=True, session_log__session__date__range=days)
+        ClimbAttempt.objects.filter(session_log__session__date__range=days)
         .order_by()
         .values_list("named_climb__grade")
-        .annotate(flashes=Count("pk", filter=Q(tries=1)), sends=Count("pk", filter=Q(tries__gt=1)))
+        .annotate(
+            flashes=Count("pk", filter=Q(sent=True, tries=1)),
+            sends=Count("pk", filter=Q(sent=True, tries__gt=1)),
+            # Every try but the one that sent.
+            fails=Sum("tries") - Count("pk", filter=Q(sent=True)),
+        )
     )
-    totals: dict[int, GradeSends] = {}
-    for grade, flashes, sends in [*tallied, *attempted]:
-        row = totals.setdefault(grade, GradeSends(grade))
+    totals: dict[int, GradeCounts] = {}
+    for grade, flashes, sends, fails in [*tallied, *attempted]:
+        row = totals.setdefault(grade, GradeCounts(grade))
         row.flashes += flashes
         row.sends += sends
-    grades = [grade for grade, row in totals.items() if row.total]
+        row.fails += fails
+    grades = [grade for grade, row in totals.items() if row.flashes or row.sends or row.fails]
     if not grades:
         return []
     every_grade = range(max(grades), min(grades) - 1, -1)
-    return [totals.get(grade) or GradeSends(grade) for grade in every_grade]
+    return [totals.get(grade) or GradeCounts(grade) for grade in every_grade]
 
 
 def dated_mesocycles() -> list[Mesocycle]:
@@ -146,6 +150,52 @@ def dated_mesocycles() -> list[Mesocycle]:
     for mesocycle in mesocycles:
         mesocycle.last_day = mesocycle.last_week + timedelta(days=6)
     return list(mesocycles)
+
+
+# Trends
+
+
+@dataclass
+class WeekAverages:
+    week: Week
+    readiness: float | None
+    rpe: float | None
+
+
+def _average(values: list[int | None]) -> float | None:
+    known = [value for value in values if value is not None]
+    return sum(known) / len(known) if known else None
+
+
+def week_averages(mesocycle: Mesocycle) -> list[WeekAverages]:
+    """Average readiness and RPE of each week that has any, by the day of the session."""
+    logs = list(
+        SessionLog.objects.filter(
+            session__date__range=(mesocycle.first_day, mesocycle.last_day)
+        ).values_list("session__date", "readiness", "rpe")
+    )
+    averages = []
+    for week in mesocycle.weeks.all():
+        of_week = [log for log in logs if week.start_date <= log[0] <= week.end_date]
+        readiness = _average([log[1] for log in of_week])
+        rpe = _average([log[2] for log in of_week])
+        if readiness is not None or rpe is not None:
+            averages.append(WeekAverages(week, readiness, rpe))
+    return averages
+
+
+def style_counts(first: date, last: date) -> tuple[QuerySet[StyleTag], int]:
+    """Every style with its `session_count`, then the number of sessions with climbing."""
+    climbing = ExerciseLog.objects.filter(
+        done=True,
+        exercise__kind=Exercise.Kind.CLIMBING,
+        session_log__session__date__range=(first, last),
+    )
+    sessions = Count(
+        "exercise_logs__session_log", filter=Q(exercise_logs__in=climbing), distinct=True
+    )
+    styles = StyleTag.objects.annotate(session_count=sessions).order_by("-session_count", "name")
+    return styles, climbing.aggregate(total=Count("session_log", distinct=True))["total"]
 
 
 # Load

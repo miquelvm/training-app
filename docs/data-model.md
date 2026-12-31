@@ -93,6 +93,8 @@ Test ─< TestResult          AppState (single row)
 
 **ClimbAttempt**: `named_climb`, `session_log`, `tries`, `sent`. Unique per climb and session log.
 
+**Failed tries per grade** = tally failed tries + the tries of climb attempts, without the one that sent.
+
 **Total sends per grade** = tally flashes + tally sends + sent climb attempts. A climb attempt sent with `tries` = 1 counts as a flash. A named climb is therefore not tallied as well, and the log screen says "Not in tally" beside it.
 
 ## progress
@@ -108,8 +110,10 @@ Test ─< TestResult          AppState (single row)
 - A test day page shows every active test with one bodyweight. It belongs to a date, not to the session: moving a logged test session leaves its results behind. Saving replaces that day's results of the tests shown.
 
 Nothing calculated is stored. Percentages, totals and chart data come from queries:
-- **Sends and load** count on the date of the session, planned or not. Partial logs count.
+- **Sends, failed tries and load** count on the date of the session, planned or not. Partial logs count.
 - **Load** is the heaviest set of each day, separate for each grip in the plan. A set with both hands counts for each hand if others were logged per hand.
+- **Readiness and RPE** are averaged per week, by the date of the session. Partial logs and one-off sessions count, empty values do not.
+- **Styles** count sessions, by date: a style used twice in a session counts once. The whole is the sessions with a done climbing exercise, so outdoor sessions with only named climbs are left out.
 - **Sessions** count in the week they were planned for, and only completed logs count as done. One-off sessions are left out. An outdoor replacement counts once, as the replaced session.
 - **Notes** come from session logs, exercise logs and test results, finished or not, done or not. Every word must be in the same note, its exercise or test name, or beside a session note in the body part. An outcome filter uses the outcome of the session, so it leaves out tests. "Injured" also lists injuries without a note.
 

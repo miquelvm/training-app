@@ -54,3 +54,5 @@ Newest last. Do not rewrite an entry: add a new one that replaces it, and mark t
 | D-46 | One page for all tests of a day; clearing a value deletes that result | Test sessions stay free of links to tests, so the data model does not change | Linking each planned exercise to a test | Agreed |
 | D-47 | For strength, "Done" fills no load in a test session, and the last load skips test sessions. Adds to D-43 | A training load is not a test result, and a tested maximum is not a training load | Treating test sessions like any other | Agreed |
 | D-48 | Searching notes also matches exercise and test names, not session titles | "Pull-up" finds every note on pull-ups; a title would match every note of the session | Note text only | Agreed |
+| D-49 | Readiness and RPE show as weekly averages | Sessions of different types differ anyway; the average shows build-up and deload | One point per session | Agreed |
+| D-50 | Failed tries have their own chart, and replace Total in the table | Tries and sends do not add up; five columns do not fit on a phone | A third part of the sends bar | Agreed |

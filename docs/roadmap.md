@@ -2,7 +2,7 @@
 
 One step at a time. A step is finished when its checks pass, it runs on the Pi, and the user accepts it.
 
-**Current step: 9.** Steps 1 to 8 are finished and run on the Pi.
+**Current step: 10.** Steps 1 to 8 are finished and run on the Pi. Step 9 is built.
 
 ## MVP
 
@@ -64,9 +64,9 @@ DA1 and DA4 belong to step 1. The pre-update database copy is part of the update
 - [x] Every injury can be listed
 
 ### 10. Trends (PR6–PR8)
-- [ ] Readiness and RPE show per mesocycle
-- [ ] Sessions per style show per mesocycle, with unused styles at 0
-- [ ] Failed tries show beside the sends
+- [x] Readiness and RPE show per mesocycle
+- [x] Sessions per style show per mesocycle, with unused styles at 0
+- [x] Failed tries show beside the sends
 
 ### 11. Repeat a program (PL9)
 - [ ] A program can be repeated from a new start date

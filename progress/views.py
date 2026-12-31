@@ -53,12 +53,14 @@ def history_context(history, unit):
     ]
     latest_day, latest = next(iter(history.rows), (None, []))
     labels = [SIDE_LABELS[side] for side in history.sides]
+    has_chart = len(history.days) > 1
     return {
         "rows": history.rows,
         "columns": [label or unit for label in labels],
         "latest_day": latest_day,
         "latest": [(label, point) for label, point in zip(labels, latest, strict=False) if point],
-        "chart": {"type": "line", "series": series} if len(history.days) > 1 else None,
+        "chart": {"type": "line", "series": series} if has_chart else None,
+        "has_chart": has_chart,
         "legend": [each["label"] for each in series] if len(series) > 1 else [],
     }
 
@@ -172,12 +174,30 @@ def test_delete(request, pk):
 # Sends
 
 
+def grade_chart(rows, **counts):
+    """One bar per grade. `counts` has the values of each label, in the order of the rows."""
+    if len(rows) < 2 or not any(any(values) for values in counts.values()):
+        return None
+    grades = [f"V{row.grade}" for row in rows]
+    bars = [
+        {"label": grade, "counts": values}
+        for grade, *values in zip(grades, *counts.values(), strict=True)
+    ]
+    return {"type": "bar", "labels": list(counts), "bars": bars}
+
+
 def grades_context(first, last):
     rows = queries.sends_by_grade(first, last)
-    bars = [{"label": f"V{row.grade}", "counts": [row.flashes, row.sends]} for row in rows]
-    legend = ["Flash", "Send"]
-    chart = {"type": "bar", "labels": legend, "bars": bars} if len(rows) > 1 else None
-    return {"rows": rows, "first": first, "last": last, "legend": legend, "chart": chart}
+    sends = grade_chart(rows, Flash=[r.flashes for r in rows], Send=[r.sends for r in rows])
+    fails = grade_chart(rows, Fail=[r.fails for r in rows])
+    return {
+        "rows": rows,
+        "first": first,
+        "last": last,
+        "sends_chart": sends,
+        "fails_chart": fails,
+        "has_chart": bool(sends or fails),
+    }
 
 
 @require_safe
@@ -201,9 +221,8 @@ def neighbors(items, item):
     }
 
 
-@require_safe
-def grades_mesocycle(request, pk=None):
-    today = timezone.localdate()
+def mesocycle_context(pk, today):
+    """The mesocycle asked for, or else the latest one started, with its neighbors."""
     mesocycles = queries.dated_mesocycles()
     if pk:
         mesocycle = next((each for each in mesocycles if each.pk == pk), None)
@@ -212,14 +231,58 @@ def grades_mesocycle(request, pk=None):
     else:
         started = [each for each in mesocycles if each.first_day <= today]
         mesocycle = (started[-1:] or mesocycles[:1] or [None])[0]
-    context = {"mesocycle": mesocycle}
-    if mesocycle:
+    if not mesocycle:
+        return {"mesocycle": None}
+    return {"mesocycle": mesocycle} | neighbors(mesocycles, mesocycle)
+
+
+@require_safe
+def grades_mesocycle(request, pk=None):
+    today = timezone.localdate()
+    context = mesocycle_context(pk, today)
+    if mesocycle := context["mesocycle"]:
         context |= grades_context(mesocycle.first_day, mesocycle.last_day)
-        context |= neighbors(mesocycles, mesocycle)
         # Where "Week" starts from.
         is_current = mesocycle.first_day <= today <= mesocycle.last_day
         context["week_day"] = today if is_current else mesocycle.first_day
     return render(request, "progress/grades_mesocycle.html", context)
+
+
+# Trends
+
+
+def average_chart(averages, name, limits, step):
+    points = [
+        {
+            "date": each.week.start_date.isoformat(),
+            "value": round(value, 1),
+            "text": f"{each.week}: {value:.1f}",
+        }
+        for each in averages
+        if (value := getattr(each, name)) is not None
+    ]
+    series = [{"label": "", "points": points}]
+    chart = {"type": "line", "series": series, "range": limits, "step": step}
+    return chart if len(points) > 1 else None
+
+
+@require_safe
+def trends(request, pk=None):
+    context = mesocycle_context(pk, timezone.localdate())
+    if mesocycle := context["mesocycle"]:
+        averages = queries.week_averages(mesocycle)
+        styles, climbing_count = queries.style_counts(mesocycle.first_day, mesocycle.last_day)
+        readiness = average_chart(averages, "readiness", [1, 5], step=1)
+        rpe = average_chart(averages, "rpe", [1, 10], step=3)
+        context |= {
+            "averages": averages,
+            "readiness_chart": readiness,
+            "rpe_chart": rpe,
+            "has_chart": bool(readiness or rpe),
+            "styles": styles,
+            "climbing_count": climbing_count,
+        }
+    return render(request, "progress/trends.html", context)
 
 
 # Load

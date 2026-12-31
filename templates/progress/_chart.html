@@ -1,4 +1,4 @@
-{# chart, legend, title; the table comes from the including page #}
+{# chart, id, title, legend; the table comes from the including page #}
 <h2>{{ title }}</h2>
 {% if legend %}
   <ul class="legend">
@@ -6,6 +6,6 @@
   </ul>
 {% endif %}
 <div class="chart">
-  <canvas data-chart="chart-data" role="img" aria-label="Chart of the table below"></canvas>
+  <canvas data-chart="{{ id }}" role="img" aria-label="{{ title }}, chart of the table below"></canvas>
 </div>
-{{ chart|json_script:"chart-data" }}
+{{ chart|json_script:id }}

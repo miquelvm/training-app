@@ -113,7 +113,7 @@ Each lives in `templates/components/` with its styles in `static/css/components.
 | **Grade tally** | One row per grade in the planned range. Flash, Send and Fail buttons show the count and add 1. **Edit** turns the counts into inputs. "Add grade" for others |
 | **Choices** | Style tags as buttons that stay pressed, like the scale |
 | **Pager** | Previous and next around a heading, such as a week or mesocycle |
-| **Meter** | Name, "3 of 4" and a bar. For completed sessions |
+| **Meter** | Name, "3 of 4" and a bar. For completed sessions, and sessions per style |
 | **Badge** | Short status with text. Not clickable |
 | **Table** | Desktop and chart data, and up to four short columns on phones, such as Set, Plan and Actual. Numbers right-aligned |
 | **Dialog** | Native `<dialog>`. Bottom sheet on phones, centered on desktop. Confirms destructive actions only. Opened with `command` and `commandfor`, no JavaScript |
@@ -127,7 +127,7 @@ Each lives in `templates/components/` with its styles in `static/css/components.
 - **Log:** the same list, editable. "Done" on a closed row fills in the plan; open the row to edit it. **All as planned** marks every unanswered exercise. Then readiness, RPE, outcome, notes and **Finish**, the only primary button; Done and Not done are secondary.
 - **Calendar week:** seven stacked days on phones, today first in view.
 - **Calendar month:** one row per week. The whole row opens that week, because a single day is too narrow to tap.
-- **Progress:** five links. Tests and Load open a list with the latest values, and each item opens its chart. Sends by grade, Sessions and Notes open directly. Results are added and edited here, or all at once from a test session; tests are defined under More.
+- **Progress:** six links. Tests and Load open a list with the latest values, and each item opens its chart. Sends by grade, Trends, Sessions and Notes open directly. Results are added and edited here, or all at once from a test session; tests are defined under More.
 
 ## Interaction
 
@@ -151,7 +151,8 @@ Lucide, copied individually into `static/icons.svg` and used through `<use>`. 20
 ## Charts
 
 - Colors are the `--chart-` tokens: `#7A4C92` first, `#D2742F` second. Right hand is always the first, left the second. This pair was checked for color-blind separation. Never use outcome colors for ordinary series.
-- Flash and send are steps of one hue: `#6A3F7F` flash, `#C0A0D0` send.
+- Flash and send are steps of one hue: `#6A3F7F` flash, `#C0A0D0` send. Failed tries have their own chart in `--chart-2`.
+- Readiness and RPE always show their whole scale, so mesocycles compare.
 - Charts are at most 480 px wide, so their text stays in proportion.
 - At most two series. For more, use separate small charts. Never two vertical axes.
 - Lines 2 px, points 8 px, or 4 px with more than 20 points, grid `--sunk`. Text uses text tokens, never the series color.

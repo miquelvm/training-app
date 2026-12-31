@@ -1,16 +1,17 @@
-{# rows, chart, legend; empty #}
+{# rows, sends_chart, fails_chart, has_chart; empty #}
 {% if rows %}
   <div class="card stack">
-    {% if chart %}{% include "progress/_chart.html" with title="Sends" %}{% endif %}
-    <details class="fold"{% if not chart %} open{% endif %}>
+    {% if sends_chart %}{% include "progress/_chart.html" with id="sends-chart" title="Sends" chart=sends_chart legend=sends_chart.labels %}{% endif %}
+    {% if fails_chart %}{% include "progress/_chart.html" with id="fails-chart" title="Failed tries" chart=fails_chart %}{% endif %}
+    <details class="fold"{% if not has_chart %} open{% endif %}>
       <summary class="fold__head"><span>Show table</span>{% icon "chevron-down" %}</summary>
       <table class="table table--numbers">
         <thead>
-          <tr><th scope="col">Grade</th><th scope="col">Flash</th><th scope="col">Send</th><th scope="col">Total</th></tr>
+          <tr><th scope="col">Grade</th><th scope="col">Flash</th><th scope="col">Send</th><th scope="col">Fail</th></tr>
         </thead>
         <tbody>
           {% for row in rows %}
-            <tr><th scope="row">V{{ row.grade }}</th><td>{{ row.flashes }}</td><td>{{ row.sends }}</td><td>{{ row.total }}</td></tr>
+            <tr><th scope="row">V{{ row.grade }}</th><td>{{ row.flashes }}</td><td>{{ row.sends }}</td><td>{{ row.fails }}</td></tr>
           {% endfor %}
         </tbody>
       </table>

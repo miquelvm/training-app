@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block scripts %}
-{% if chart %}
+{% if has_chart %}
 <script defer src="{% static 'js/chart.umd.min.js' %}"></script>
 <script type="module" src="{% static 'js/charts.js' %}"></script>
 {% endif %}

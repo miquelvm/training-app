@@ -1,0 +1,58 @@
+{% extends "progress/_page.html" %}
+{% block title %}Trends{% endblock %}
+{% block content %}
+<a class="back-link" href="{% url 'progress:index' %}">{% icon "chevron-left" %} Progress</a>
+<h1>Trends</h1>
+{% if mesocycle %}
+  {% if previous %}{% url "progress:trends" previous.pk as previous_url %}{% endif %}
+  {% if next %}{% url "progress:trends" next.pk as next_url %}{% endif %}
+  {% include "progress/_pager.html" with kind="mesocycle" title=mesocycle.name %}
+  <p class="muted">{{ mesocycle.first_day|date:"j M" }} – {{ mesocycle.last_day|date:"j M Y" }}</p>
+  {% if averages %}
+    <div class="card stack">
+      {% if readiness_chart %}{% include "progress/_chart.html" with id="readiness-chart" title="Readiness, weekly average" chart=readiness_chart %}{% endif %}
+      {% if rpe_chart %}{% include "progress/_chart.html" with id="rpe-chart" title="RPE, weekly average" chart=rpe_chart %}{% endif %}
+      {% if not has_chart %}<h2>Weekly average</h2>{% endif %}
+      <details class="fold"{% if not has_chart %} open{% endif %}>
+        <summary class="fold__head"><span>Show table</span>{% icon "chevron-down" %}</summary>
+        <table class="table table--numbers">
+          <thead>
+            <tr><th scope="col">Week</th><th scope="col">Readiness</th><th scope="col">RPE</th></tr>
+          </thead>
+          <tbody>
+            {% for each in averages %}
+              <tr>
+                <th scope="row">{{ each.week }}{% if each.week.is_deload %}<span class="table__detail">Deload</span>{% endif %}</th>
+                <td>{{ each.readiness|floatformat:1|default:"–" }}</td>
+                <td>{{ each.rpe|floatformat:1|default:"–" }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </details>
+    </div>
+  {% else %}
+    {% include "components/empty.html" with text="No readiness or RPE logged." %}
+  {% endif %}
+  {% if climbing_count %}
+    <div class="card stack">
+      <h2>Styles</h2>
+      <p class="muted">Sessions with climbing: {{ climbing_count }}</p>
+      <ul class="stack">
+        {% for style in styles %}
+          <li class="meter">
+            <span>{{ style }}</span>
+            <span class="meter__value">{{ style.session_count }} of {{ climbing_count }}</span>
+            <progress class="meter__bar" value="{{ style.session_count }}" max="{{ climbing_count }}" aria-label="{{ style }}"></progress>
+          </li>
+        {% endfor %}
+      </ul>
+    </div>
+  {% else %}
+    {% include "components/empty.html" with text="No climbing logged." %}
+  {% endif %}
+{% else %}
+  {% include "components/empty.html" with text="No mesocycles." %}
+  <div class="actions"><a class="button button--primary" href="{% url 'planning:plan' %}">Plan</a></div>
+{% endif %}
+{% endblock %}

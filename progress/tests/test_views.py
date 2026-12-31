@@ -8,6 +8,7 @@ from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 
+from library.models import StyleTag
 from logbook.tests.helpers import log_session
 from planning.tests.helpers import create_program, create_session
 from progress.models import Test, TestResult
@@ -49,11 +50,14 @@ class PageTests(ProgressTestCase):
             lift.save()
             log_exercise(day).sets.create(number=1, load_kg=60 + number)
             climb = log_exercise(day, "Test climb", "climbing")
-            climb.tallies.create(grade=number % 18, flashes=1)
+            climb.tallies.create(grade=number % 18, flashes=1, failed_tries=2)
+            climb.styles.set(StyleTag.objects.all()[: number + 1])
             monday = DAY + timedelta(days=28 * number)
             program = create_program(f"Cycle {number}", monday, [2, 2])
             for week in program.mesocycles.first().weeks.all():
-                log_session(create_session(week))
+                log = log_session(create_session(week))
+                log.readiness, log.rpe = 3, 7
+                log.save()
         return test, program, log_exercise(DAY).exercise
 
     def pages(self, test, program, exercise):
@@ -67,6 +71,8 @@ class PageTests(ProgressTestCase):
             ("grades-week",),
             ("grades-mesocycle",),
             ("grades-mesocycle", program.mesocycles.first().pk),
+            ("trends",),
+            ("trends", program.mesocycles.first().pk),
             ("load-list",),
             ("load-detail", exercise.pk),
             ("load-detail", exercise.pk, "half_crimp"),
@@ -105,6 +111,7 @@ class PageTests(ProgressTestCase):
             ("test-archived", "No archived tests."),
             ("grades-week", "No sends this week."),
             ("grades-mesocycle", "No mesocycles."),
+            ("trends", "No mesocycles."),
             ("load-list", "No loads logged."),
             ("session-counts", "No program."),
             ("notes", "No notes."),
@@ -117,6 +124,9 @@ class PageTests(ProgressTestCase):
         mesocycle = program.mesocycles.get()
         response = self.get("grades-mesocycle", mesocycle.pk)
         self.assertContains(response, "No sends in this mesocycle.")
+        response = self.get("trends", mesocycle.pk)
+        self.assertContains(response, "No readiness or RPE logged.")
+        self.assertContains(response, "No climbing logged.")
 
     def test_unknown_addresses_are_not_found(self):
         test = create_test()
@@ -127,6 +137,7 @@ class PageTests(ProgressTestCase):
             ("test-day", "nonsense"),
             ("test-day", (timezone.localdate() + timedelta(days=1)).isoformat()),
             ("grades-mesocycle", 999),
+            ("trends", 999),
             ("load-detail", 999),
             ("load-detail", log_exercise().exercise_id, "nonsense"),
             ("session-counts", 999),
@@ -285,9 +296,21 @@ class SendsPageTests(ProgressTestCase):
         climb = log_exercise(DAY + timedelta(days=6), "Test climb", "climbing")
         climb.tallies.create(grade=6, flashes=2)
         response = self.get("grades-week", week=DAY.isoformat())
-        self.assertEqual([(row.grade, row.total) for row in response.context["rows"]], [(6, 2)])
+        self.assertEqual([(row.grade, row.flashes) for row in response.context["rows"]], [(6, 2)])
         response = self.get("grades-week", week=(DAY + timedelta(days=7)).isoformat())
         self.assertContains(response, "No sends this week.")
+
+    def test_failed_tries_have_their_own_chart(self):
+        climb = log_exercise(DAY, "Test climb", "climbing")
+        climb.tallies.create(grade=5, failed_tries=2)
+        context = self.get("grades-week", week=DAY.isoformat()).context
+        self.assertFalse(context["has_chart"])  # One grade is only a table.
+        climb.tallies.create(grade=6, failed_tries=4)
+        context = self.get("grades-week", week=DAY.isoformat()).context
+        self.assertIsNone(context["sends_chart"])
+        bars = [{"label": "V6", "counts": [4]}, {"label": "V5", "counts": [2]}]
+        self.assertEqual(context["fails_chart"]["bars"], bars)
+        self.assertTrue(context["has_chart"])
 
     def test_mesocycle_opens_the_latest_started(self):
         today = timezone.localdate()
@@ -298,6 +321,25 @@ class SendsPageTests(ProgressTestCase):
         context = self.get("grades-mesocycle").context
         self.assertEqual(context["mesocycle"], second)
         self.assertEqual((context["previous"], context["next"]), (first, third))
+
+
+class TrendsPageTests(ProgressTestCase):
+    def test_a_chart_needs_two_weeks(self):
+        mesocycle = create_program(week_counts=[2]).mesocycles.get()
+        logs = [log_session(create_session(week)) for week in mesocycle.weeks.all()]
+        for log, rpe in zip(logs, [6, 9], strict=True):
+            log.rpe = rpe
+            log.save()
+        logs[0].readiness = 4
+        logs[0].save()
+        response = self.get("trends", mesocycle.pk)
+        self.assertIsNone(response.context["readiness_chart"])
+        chart = response.context["rpe_chart"]
+        self.assertEqual(chart["range"], [1, 10])
+        texts = [point["text"] for point in chart["series"][0]["points"]]
+        self.assertEqual(texts, ["Week 1: 6.0", "Week 2: 9.0"])
+        self.assertContains(response, "<td>4.0</td>", html=True)
+        self.assertContains(response, "<td>–</td>", html=True)
 
 
 class TestDayTests(ProgressTestCase):

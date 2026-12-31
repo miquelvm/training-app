@@ -2,6 +2,7 @@ from datetime import timedelta
 
 from django.test import TestCase
 
+from library.models import StyleTag
 from logbook.models import NamedClimb
 from logbook.tests.helpers import log_session
 from planning import services as planning
@@ -69,36 +70,42 @@ class TestHistoryTests(TestCase):
 class SendTests(TestCase):
     def sends(self, first=DAY, last=DAY):
         rows = queries.sends_by_grade(first, last)
-        return [(row.grade, row.flashes, row.sends) for row in rows]
+        return [(row.grade, row.flashes, row.sends, row.fails) for row in rows]
 
-    def tally(self, grade, flashes=0, sends=0, **extra):
+    def tally(self, grade, flashes=0, sends=0, fails=0, **extra):
         entry = log_exercise(name="Test climb", kind="climbing", **extra)
-        entry.tallies.create(grade=grade, flashes=flashes, sends=sends, failed_tries=9)
+        entry.tallies.create(grade=grade, flashes=flashes, sends=sends, failed_tries=fails)
         return entry.session_log
 
     def test_totals_add_tallies_and_named_climbs(self):
-        log = self.tally(4, flashes=2, sends=1)
+        log = self.tally(4, flashes=2, sends=1, fails=6)
         self.tally(4, flashes=1)
         for name, tries, sent in [("Flashed", 1, True), ("Worked", 3, True), ("Open", 5, False)]:
             climb = NamedClimb.objects.create(name=name, grade=4)
             log.climb_attempts.create(named_climb=climb, tries=tries, sent=sent)
-        self.assertEqual(self.sends(), [(4, 4, 2)])
+        # 6 tallied, 2 before the send of "Worked" and 5 on "Open".
+        self.assertEqual(self.sends(), [(4, 4, 2, 13)])
 
     def test_exercises_not_done_are_left_out(self):
         self.tally(4, flashes=2, done=False)
-        self.tally(5, flashes=2, done=None)
+        self.tally(5, fails=2, done=None)
         self.assertEqual(self.sends(), [])
 
     def test_partial_logs_count(self):
         log = log_session(create_session(date=DAY), completed=False)
         self.tally(4, flashes=1, log=log)
-        self.assertEqual(self.sends(), [(4, 1, 0)])
+        self.assertEqual(self.sends(), [(4, 1, 0, 0)])
 
     def test_grades_are_hardest_first_without_gaps(self):
         self.tally(3, flashes=1)
         self.tally(5, sends=1)
-        self.tally(7)  # Tried, not sent.
-        self.assertEqual(self.sends(), [(5, 0, 1), (4, 0, 0), (3, 1, 0)])
+        self.tally(7)
+        self.assertEqual(self.sends(), [(5, 0, 1, 0), (4, 0, 0, 0), (3, 1, 0, 0)])
+
+    def test_a_grade_with_only_failed_tries_is_listed(self):
+        self.tally(5, sends=1)
+        self.tally(6, fails=3)
+        self.assertEqual(self.sends(), [(6, 0, 0, 3), (5, 0, 1, 0)])
 
     def test_a_send_counts_on_the_day_of_its_session(self):
         week = create_program(week_counts=[2]).mesocycles.get().weeks.first()
@@ -107,7 +114,7 @@ class SendTests(TestCase):
         planning_day = week.start_date + timedelta(days=8)
         type(moved).objects.filter(pk=moved.pk).update(date=planning_day)
         self.assertEqual(self.sends(week.start_date, week.end_date), [])
-        self.assertEqual(self.sends(planning_day, planning_day), [(4, 1, 0)])
+        self.assertEqual(self.sends(planning_day, planning_day), [(4, 1, 0, 0)])
 
     def test_mesocycles_have_their_dates(self):
         create_program(week_counts=[2, 1])
@@ -119,6 +126,57 @@ class SendTests(TestCase):
                 (MONDAY + timedelta(days=14), MONDAY + timedelta(days=20)),
             ],
         )
+
+
+class TrendTests(TestCase):
+    def setUp(self):
+        create_program(week_counts=[3, 1])
+        self.mesocycle = queries.dated_mesocycles()[0]
+
+    def log(self, days, completed=True, **values):
+        log = log_session(create_session(date=MONDAY + timedelta(days=days)), completed)
+        type(log).objects.filter(pk=log.pk).update(**values)
+        return log
+
+    def averages(self):
+        weeks = queries.week_averages(self.mesocycle)
+        return [(each.week.position, each.readiness, each.rpe) for each in weeks]
+
+    def test_averages_use_the_values_there_are(self):
+        self.log(0, readiness=2, rpe=6)
+        self.log(0, rpe=9)
+        self.log(6, completed=False, readiness=5)
+        self.log(7)  # Nothing entered: the week is left out.
+        self.log(20, rpe=4)
+        self.log(21, readiness=1, rpe=1)  # Next mesocycle.
+        self.assertEqual(self.averages(), [(1, 3.5, 7.5), (3, None, 4)])
+
+    def test_a_moved_session_counts_in_the_week_it_was_done(self):
+        moved = create_session(self.mesocycle.weeks.first())
+        type(moved).objects.filter(pk=moved.pk).update(date=MONDAY + timedelta(days=8))
+        type(log_session(moved)).objects.update(rpe=8)
+        self.assertEqual(self.averages(), [(2, None, 8)])
+
+    def climb(self, days, *styles, log=None, done=True):
+        day = MONDAY + timedelta(days=days)
+        entry = log_exercise(day, "Test climb", "climbing", done=done, log=log)
+        entry.styles.set(StyleTag.objects.filter(name__in=styles))
+        return entry.session_log
+
+    def test_styles_count_sessions(self):
+        log = self.climb(0, "Crimp", "Roof")
+        self.climb(0, "Crimp", log=log)
+        self.climb(1, "Crimp")
+        self.climb(2)
+        self.climb(3, "Slab", done=False)
+        self.climb(21, "Slab")  # Next mesocycle.
+        log_exercise(MONDAY)
+        styles, total = queries.style_counts(self.mesocycle.first_day, self.mesocycle.last_day)
+        counts = [(style.name, style.session_count) for style in styles]
+        self.assertEqual(total, 3)
+        self.assertEqual(counts[:2], [("Crimp", 2), ("Roof", 1)])
+        self.assertEqual(len(counts), StyleTag.objects.count())
+        self.assertEqual({count for _, count in counts[2:]}, {0})
 
 
 class LoadTests(TestCase):

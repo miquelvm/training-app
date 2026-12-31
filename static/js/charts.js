@@ -1,7 +1,8 @@
-// Draws the chart of a page from the JSON named by data-chart. Chart.js is loaded before this.
+// Draws each chart of a page from the JSON named by its data-chart. Chart.js is loaded before this.
 const styles = getComputedStyle(document.documentElement);
 const token = (name) => styles.getPropertyValue(name).trim();
 const DAY = 86400000; // ms
+const BAR_COLORS = { Flash: "--chart-flash", Send: "--chart-send", Fail: "--chart-2" };
 
 const fontSize = parseFloat(styles.fontSize) * 0.875;
 const dateText = (day, options) =>
@@ -13,7 +14,7 @@ function evenDays(first, last) {
   return [...new Set(days)].map((value) => ({ value }));
 }
 
-function lineChart({ series }) {
+function lineChart({ series, range, step }) {
   const colors = [token("--chart-1"), token("--chart-2")];
   const datasets = series.map(({ label, points }, index) => ({
     label,
@@ -30,6 +31,8 @@ function lineChart({ series }) {
   const days = datasets.flatMap(({ data }) => data.map(({ x }) => x));
   const isLong = Math.max(...days) - Math.min(...days) > 300;
   const tickDate = isLong ? { month: "short", year: "2-digit" } : { day: "numeric", month: "short" };
+  // A scale such as 1 to 5 is always shown whole, so mesocycles compare.
+  const scale = range ? { min: range[0], max: range[1] } : { grace: "10%" };
   return {
     type: "line",
     data: { datasets },
@@ -47,7 +50,7 @@ function lineChart({ series }) {
           },
           ticks: { maxRotation: 0, callback: (day) => dateText(day, tickDate) },
         },
-        y: { grace: "10%", grid: { color: token("--sunk") }, ticks: { maxTicksLimit: 6 } },
+        y: { ...scale, grid: { color: token("--sunk") }, ticks: { maxTicksLimit: 6, stepSize: step } },
       },
       plugins: {
         tooltip: {
@@ -63,7 +66,6 @@ function lineChart({ series }) {
 }
 
 function barChart({ labels, bars }) {
-  const colors = [token("--chart-flash"), token("--chart-send")];
   return {
     type: "bar",
     data: {
@@ -71,8 +73,8 @@ function barChart({ labels, bars }) {
       datasets: labels.map((label, index) => ({
         label,
         data: bars.map(({ counts }) => counts[index]),
-        backgroundColor: colors[index],
-        hoverBackgroundColor: colors[index],
+        backgroundColor: token(BAR_COLORS[label]),
+        hoverBackgroundColor: token(BAR_COLORS[label]),
         borderRadius: 4,
         maxBarThickness: 24,
       })),
@@ -90,7 +92,6 @@ function barChart({ labels, bars }) {
   };
 }
 
-const canvas = document.querySelector("[data-chart]");
 const font = token("--font");
 // A canvas does not redraw when the font arrives.
 await document.fonts.load(`${fontSize}px ${font}`);
@@ -103,5 +104,7 @@ Chart.defaults.animation = false;
 Chart.defaults.plugins.tooltip.backgroundColor = token("--text");
 Chart.defaults.plugins.legend.display = false;
 
-const data = JSON.parse(document.getElementById(canvas.dataset.chart).textContent);
-new Chart(canvas, data.type === "line" ? lineChart(data) : barChart(data));
+for (const canvas of document.querySelectorAll("[data-chart]")) {
+  const data = JSON.parse(document.getElementById(canvas.dataset.chart).textContent);
+  new Chart(canvas, data.type === "line" ? lineChart(data) : barChart(data));
+}
