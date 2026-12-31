@@ -179,6 +179,31 @@ def save_as_reusable(session: Session) -> Session:
     return copy
 
 
+def _copy_week_sessions(weeks: list[tuple[Week, Week]]) -> None:
+    """Copies the sessions of each (source, target) pair of weeks."""
+    sessions: dict[int, list[Session]] = {}
+    # An outdoor session is a one-time change. The session it replaced is copied.
+    for session in Session.objects.filter(
+        week__in={source.pk for source, _ in weeks}, replaces=None
+    ):
+        sessions.setdefault(session.week_id, []).append(session)
+    _save_copies(
+        [
+            (
+                session,
+                _clone_session(
+                    session,
+                    week_id=target.pk,
+                    # By weekday, because the original may have moved to another week.
+                    date=target.start_date + timedelta(days=session.date.weekday()),
+                ),
+            )
+            for source, target in weeks
+            for session in sessions.get(source.pk, [])
+        ]
+    )
+
+
 @transaction.atomic
 def fill_weeks(source: Week, targets: Iterable[Week]) -> None:
     targets = list(targets)
@@ -186,23 +211,51 @@ def fill_weeks(source: Week, targets: Iterable[Week]) -> None:
         raise ValidationError("Choose weeks in the same mesocycle.")
     if Session.objects.filter(week__in=targets).exists():
         raise ValidationError("Choose weeks without sessions.")
-    # An outdoor session is a one-time change. The session it replaced is copied.
-    sessions = list(source.sessions.filter(replaces=None))
-    _save_copies(
-        [
-            (
-                session,
-                _clone_session(
-                    session,
-                    week_id=week.pk,
-                    # By weekday, because the original may have moved to another week.
-                    date=week.start_date + timedelta(days=session.date.weekday()),
-                ),
-            )
-            for week in targets
-            for session in sessions
-        ]
-    )
+    _copy_week_sessions([(source, week) for week in targets])
+
+
+def _save_mesocycle_copies(copies: list[tuple[Mesocycle, Mesocycle]], start: date) -> None:
+    """Saves (original, copy) pairs with copies of their weeks and sessions, from `start` on."""
+    Mesocycle.objects.bulk_create(copy for _, copy in copies)
+    copy_ids = {original.pk: copy.pk for original, copy in copies}
+    weeks = Week.objects.filter(mesocycle__in=list(copy_ids)).order_by("start_date")
+    week_copies = [
+        (
+            week,
+            _clone(
+                week,
+                mesocycle_id=copy_ids[week.mesocycle_id],
+                start_date=start + timedelta(weeks=number),
+            ),
+        )
+        for number, week in enumerate(weeks)
+    ]
+    Week.objects.bulk_create(copy for _, copy in week_copies)
+    _copy_week_sessions(week_copies)
+
+
+@transaction.atomic
+def repeat_program(program: Program, name: str, start_date: date) -> Program:
+    """Copies the whole plan to a new start date. Logs are not copied."""
+    copy = _clone(program, name=name, start_date=start_date)
+    check_free_weeks(copy, start_date, max(program_weeks(program).count(), 1))
+    copy.save()
+    mesocycles = [
+        (mesocycle, _clone(mesocycle, program_id=copy.pk)) for mesocycle in program.mesocycles.all()
+    ]
+    _save_mesocycle_copies(mesocycles, start_date)
+    return copy
+
+
+@transaction.atomic
+def repeat_mesocycle(mesocycle: Mesocycle, name: str) -> Mesocycle:
+    """Copies the mesocycle to the end of its program. Logs are not copied."""
+    program = mesocycle.program
+    start = program.start_date + timedelta(weeks=program_weeks(program).count())
+    check_free_weeks(program, start, mesocycle.weeks.count())
+    copy = _clone(mesocycle, name=name, position=program.mesocycles.count() + 1)
+    _save_mesocycle_copies([(mesocycle, copy)], start)
+    return copy
 
 
 def move_session(session: Session, day: date) -> None:

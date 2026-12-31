@@ -63,7 +63,9 @@ class PageTests(PlanningTestCase):
             ("reusable-list",),
             ("program-detail", self.program.pk),
             ("program-edit", self.program.pk),
+            ("program-repeat", self.program.pk),
             ("mesocycle-new", self.program.pk),
+            ("mesocycle-repeat", self.week.mesocycle_id),
             ("mesocycle-edit", self.week.mesocycle_id),
             ("week-detail", self.week.pk),
             ("week-edit", self.week.pk),
@@ -156,6 +158,41 @@ class ProgramViewTests(PlanningTestCase):
         self.assertRedirects(self.post("program-delete", self.program.pk), self.url("plan"))
         self.assertFalse(Session.objects.exists())
         self.assertTrue(Exercise.objects.filter(pk=self.exercise.pk).exists())
+
+
+class RepeatViewTests(PlanningTestCase):
+    def test_program_is_repeated_after_the_last_one(self):
+        with on_day(MONDAY):
+            form = self.get("program-repeat", self.program.pk).context["form"]
+        start = MONDAY + timedelta(weeks=8)
+        self.assertEqual(form.initial, {"name": "Test cycle", "start_date": start})
+        response = self.post("program-repeat", self.program.pk, name="Second", start_date=start)
+        copy = Program.objects.get(name="Second")
+        self.assertRedirects(response, self.url("program-detail", copy.pk))
+        self.assertEqual(services.program_weeks(copy).count(), 8)
+
+    def test_start_must_be_a_free_monday(self):
+        for days, message in [(57, "Choose a Monday."), (7, "Overlaps with Test cycle.")]:
+            with self.subTest(message):
+                start = MONDAY + timedelta(days=days)
+                response = self.post("program-repeat", self.program.pk, name="X", start_date=start)
+                self.assertFormError(response.context["form"], "start_date", message)
+        self.assertEqual(Program.objects.count(), 1)
+
+    def test_mesocycle_is_repeated_with_its_name(self):
+        pk = self.week.mesocycle_id
+        self.assertEqual(
+            self.get("mesocycle-repeat", pk).context["form"].initial["name"], "Block 1"
+        )
+        response = self.post("mesocycle-repeat", pk, name="Block 1")
+        self.assertRedirects(response, self.url("program-detail", self.program.pk))
+        self.assertEqual(self.program.mesocycles.filter(name="Block 1").count(), 2)
+
+    def test_mesocycle_overlap_is_shown_beside_the_name(self):
+        create_program("Next", MONDAY + timedelta(weeks=8), week_counts=[1])
+        response = self.post("mesocycle-repeat", self.week.mesocycle_id, name="Block 1")
+        self.assertFormError(response.context["form"], "name", "Overlaps with Next.")
+        self.assertEqual(self.program.mesocycles.count(), 1)
 
 
 class WeekViewTests(PlanningTestCase):

@@ -2,11 +2,13 @@ from datetime import timedelta
 from decimal import Decimal
 
 from django.core.exceptions import ValidationError
+from django.db import connection
 from django.test import TestCase
+from django.test.utils import CaptureQueriesContext
 
 from planning import services
 from planning.models import Mesocycle, PlannedExercise, Program, Section, Session, Week
-from planning.queries import main_program
+from planning.queries import main_program, next_free_monday
 
 from .helpers import (
     MONDAY,
@@ -239,6 +241,132 @@ class CopyTests(TestCase):
         reusable.delete()
         self.assertCopied(used)
         self.assertOriginalUnchanged()
+
+
+class RepeatTests(TestCase):
+    def setUp(self):
+        self.program = create_program(week_counts=[2, 3])
+        Program.objects.update(goal="Stronger", notes="Rest well")
+        self.program.refresh_from_db()
+        self.block = self.program.mesocycles.get(position=2)
+        Mesocycle.objects.filter(pk=self.block.pk).update(focus="Power", notes="Short")
+        self.block.refresh_from_db()
+        Week.objects.filter(mesocycle=self.block, position=3).update(label="Easy", is_deload=True)
+        self.exercise = create_exercise()
+        for week in services.program_weeks(self.program):
+            section = create_section(create_session(week, day=2, is_high=True), rounds=2)
+            plan_exercise(section, self.exercise, **PLANNED_VALUES)
+        self.start = MONDAY + WEEK * 10
+
+    def plan(self, mesocycles, start):
+        """Everything planned, with dates counted from the start."""
+        sessions = Session.objects.filter(week__mesocycle__in=mesocycles)
+        return {
+            "mesocycles": [(m.name, m.focus, m.notes) for m in mesocycles],
+            "weeks": [
+                (week.position, week.label, week.is_deload, week.start_date - start)
+                for week in Week.objects.filter(mesocycle__in=mesocycles)
+            ],
+            "sessions": [
+                (session.title, session.is_high, session.status, session.date - start)
+                for session in sessions
+            ],
+            "exercises": list(
+                PlannedExercise.objects.filter(section__session__in=sessions)
+                .order_by("section__session__date")
+                .values("section__name", "section__rounds", "exercise", *PLANNED_VALUES)
+            ),
+        }
+
+    def repeat(self, start=None):
+        return services.repeat_program(self.program, "Again", start or self.start)
+
+    def test_repeated_program_has_the_same_plan_from_its_new_start(self):
+        original = self.plan(self.program.mesocycles.all(), MONDAY)
+        copy = self.repeat()
+        copy.refresh_from_db()
+        self.assertEqual(
+            (copy.name, copy.goal, copy.notes, copy.start_date),
+            ("Again", "Stronger", "Rest well", self.start),
+        )
+        self.assertEqual(len(original["exercises"]), 5)
+        self.assertEqual(self.plan(copy.mesocycles.all(), self.start), original)
+        self.assertEqual(self.plan(self.program.mesocycles.all(), MONDAY), original)
+        self.assertEqual(list(copy.mesocycles.values_list("position", flat=True)), [1, 2])
+
+    def test_repeated_mesocycle_goes_last_in_its_program(self):
+        first = self.program.mesocycles.get(position=1)
+        original = self.plan([self.block], MONDAY + WEEK * 2)
+        services.repeat_mesocycle(first, "Block 1")
+        copy = services.repeat_mesocycle(self.block, self.block.name)
+        self.assertEqual((copy.program, copy.position), (self.program, 4))
+        self.assertEqual(self.plan([copy], MONDAY + WEEK * 7), original)
+        self.assertEqual(self.plan([self.block], MONDAY + WEEK * 2), original)
+        self.assertEqual(week_dates(self.program), consecutive(10))
+
+    def test_editing_the_copy_keeps_the_original(self):
+        original = self.plan(self.program.mesocycles.all(), MONDAY)
+        copy = self.repeat()
+        PlannedExercise.objects.filter(section__session__week__mesocycle__program=copy).update(
+            sets=9
+        )
+        copy.start_date += WEEK
+        services.save_program(copy)
+        services.delete_mesocycle(copy.mesocycles.first())
+        self.assertEqual(self.plan(self.program.mesocycles.all(), MONDAY), original)
+        services.delete_program(copy)
+        self.assertEqual(self.plan(self.program.mesocycles.all(), MONDAY), original)
+
+    def test_changes_made_along_the_way_are_not_repeated(self):
+        skipped, moved, replaced, *_ = Session.objects.order_by("date")
+        services.skip_session(skipped)
+        services.move_session(moved, moved.date + timedelta(days=6))
+        services.replace_with_outdoor(replaced)
+        create_session(date=MONDAY, title="One-off")
+        copy = self.repeat()
+        sessions = Session.objects.filter(week__mesocycle__program=copy)
+        self.assertEqual(
+            list(sessions.values_list("title", "status", "week__start_date", "date")),
+            [
+                ("Test session", "planned", start, start + timedelta(days=day))
+                for start, day in zip(consecutive(5, self.start), [2, 1, 2, 2, 2], strict=True)
+            ],
+        )
+        self.assertEqual(Session.objects.filter(title="One-off").count(), 1)
+
+    def test_overlap_is_refused_and_nothing_is_saved(self):
+        def refuse(message, repeat):
+            with self.assertRaisesMessage(ValidationError, message):
+                repeat()
+            self.assertEqual(Program.objects.exclude(name="Next").count(), 1)
+            self.assertEqual(Mesocycle.objects.filter(program=self.program).count(), 2)
+            self.assertEqual(services.program_weeks(self.program).count(), 5)
+            self.assertEqual(Session.objects.count(), 5)
+
+        refuse("Overlaps with Test cycle.", lambda: self.repeat(MONDAY + WEEK * 4))
+        create_program("Next", MONDAY + WEEK * 7, week_counts=[1])
+        refuse("Overlaps with Next.", lambda: self.repeat(MONDAY + WEEK * 5))
+        refuse("Overlaps with Next.", lambda: services.repeat_mesocycle(self.block, "More"))
+
+    def test_program_without_mesocycles_can_be_repeated(self):
+        empty = create_program("Empty", MONDAY + WEEK * 20)
+        copy = services.repeat_program(empty, "Empty", MONDAY + WEEK * 30)
+        self.assertEqual(copy.mesocycles.count(), 0)
+
+    def test_queries_do_not_grow_with_weeks(self):
+        with CaptureQueriesContext(connection) as small:
+            self.repeat()
+        services.repeat_mesocycle(self.block, "More")
+        with CaptureQueriesContext(connection) as large:
+            self.repeat(MONDAY + WEEK * 20)
+        self.assertEqual(len(large), len(small))
+
+    def test_next_free_monday_follows_every_program(self):
+        self.assertEqual(next_free_monday(MONDAY), MONDAY + WEEK * 5)
+        self.assertEqual(next_free_monday(self.start), self.start)
+        self.assertEqual(next_free_monday(self.start + timedelta(days=1)), self.start + WEEK)
+        services.delete_program(self.program)
+        self.assertEqual(next_free_monday(MONDAY), MONDAY)
 
 
 class ChangeTests(TestCase):

@@ -1,7 +1,7 @@
 from collections.abc import Iterable
 from datetime import date, timedelta
 
-from django.db.models import Count, Prefetch, Q, QuerySet
+from django.db.models import Count, Max, Prefetch, Q, QuerySet
 
 from .models import PlannedExercise, Program, Section, Session, Week
 
@@ -55,6 +55,13 @@ def main_program(today: date) -> Program | None:
         or programs.filter(start_date__gt=today).order_by("start_date").first()
         or programs.first()
     )
+
+
+def next_free_monday(today: date) -> date:
+    """The first Monday after every program, today at the earliest."""
+    monday = monday_of(today + timedelta(days=6))
+    last = Week.objects.aggregate(last=Max("start_date"))["last"]
+    return max(monday, last + timedelta(days=7)) if last else monday
 
 
 def mesocycles_with_weeks(program: Program) -> QuerySet:

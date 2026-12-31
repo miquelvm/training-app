@@ -2,7 +2,7 @@
 
 One step at a time. A step is finished when its checks pass, it runs on the Pi, and the user accepts it.
 
-**Current step: 10.** Steps 1 to 8 are finished and run on the Pi. Step 9 is built.
+**Current step: 11.** Steps 1 to 10 are finished. Step 11 is built.
 
 ## MVP
 
@@ -69,9 +69,9 @@ DA1 and DA4 belong to step 1. The pre-update database copy is part of the update
 - [x] Failed tries show beside the sends
 
 ### 11. Repeat a program (PL9)
-- [ ] A program can be repeated from a new start date
-- [ ] A mesocycle can be repeated at the end of its program
-- [ ] The original and its logs do not change
+- [x] A program can be repeated from a new start date
+- [x] A mesocycle can be repeated at the end of its program
+- [x] The original and its logs do not change
 
 ## Later
 

@@ -58,6 +58,11 @@ class ProgramForm(FormMixin, forms.ModelForm):
         return start_date
 
 
+class RepeatProgramForm(ProgramForm):
+    class Meta(ProgramForm.Meta):
+        fields = ["name", "start_date"]
+
+
 class MesocycleForm(FormMixin, forms.ModelForm):
     class Meta:
         model = Mesocycle
@@ -75,6 +80,12 @@ class NewMesocycleForm(MesocycleForm):
     )
 
     field_order = ["name", "focus", "week_count", "notes"]
+
+
+class RepeatMesocycleForm(FormMixin, forms.ModelForm):
+    class Meta:
+        model = Mesocycle
+        fields = ["name"]
 
 
 class WeekForm(FormMixin, forms.ModelForm):

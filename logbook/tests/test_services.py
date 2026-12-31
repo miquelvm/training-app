@@ -318,3 +318,12 @@ class ProtectionTests(TestCase):
     def test_copies_have_no_log(self):
         copy = planning_services.copy_session(self.session, self.weeks[3], self.weeks[3].days[0])
         self.assertFalse(Session.objects.get(pk=copy.pk).is_logged)
+
+    def test_repeating_keeps_the_logs_and_copies_none(self):
+        log = SessionLog.objects.values().get()
+        block = self.weeks[2].mesocycle
+        planning_services.repeat_mesocycle(block, "Block 2")
+        planning_services.repeat_program(self.program, "Again", date(2030, 6, 3))
+        self.assertEqual(Session.objects.count(), 4)
+        self.assertEqual(SessionLog.objects.values().get(), log)
+        self.assertEqual(Session.objects.get(log__isnull=False), self.session)

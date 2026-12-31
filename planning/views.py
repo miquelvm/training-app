@@ -24,6 +24,8 @@ from .forms import (
     OneOffSessionForm,
     PlannedExerciseForm,
     ProgramForm,
+    RepeatMesocycleForm,
+    RepeatProgramForm,
     SectionForm,
     SessionForm,
     UseReusableForm,
@@ -35,6 +37,7 @@ from .queries import (
     main_program,
     mesocycles_with_weeks,
     monday_of,
+    next_free_monday,
     sections_with_exercises,
     sessions_by_day,
     sessions_to_log,
@@ -232,6 +235,24 @@ def program_edit(request, pk):
     return render_form(request, form, "Edit program", back, template, program=program)
 
 
+@form_view
+def program_repeat(request, pk):
+    program = get_object_or_404(Program, pk=pk)
+    start_date = next_free_monday(timezone.localdate())
+    form = RepeatProgramForm(
+        request.POST or None, initial={"name": program.name, "start_date": start_date}
+    )
+    if form.is_valid():
+        try:
+            copy = services.repeat_program(program, **form.cleaned_data)
+        except ValidationError as error:
+            form.add_error("start_date", error)
+        else:
+            messages.success(request, "Program repeated.")
+            return redirect("planning:program-detail", copy.pk)
+    return render_form(request, form, "Repeat program", program_back(program), save="Repeat")
+
+
 @require_POST
 def program_delete(request, pk):
     program = get_object_or_404(Program, pk=pk)
@@ -275,6 +296,22 @@ def mesocycle_edit(request, pk):
         "planning/mesocycle_edit.html",
         mesocycle=mesocycle,
     )
+
+
+@form_view
+def mesocycle_repeat(request, pk):
+    mesocycle = get_object_or_404(Mesocycle.objects.select_related("program"), pk=pk)
+    form = RepeatMesocycleForm(request.POST or None, initial={"name": mesocycle.name})
+    if form.is_valid():
+        try:
+            services.repeat_mesocycle(mesocycle, **form.cleaned_data)
+        except ValidationError as error:
+            form.add_error("name", error)
+        else:
+            messages.success(request, "Mesocycle repeated.")
+            return redirect("planning:program-detail", mesocycle.program_id)
+    back = program_back(mesocycle.program)
+    return render_form(request, form, "Repeat mesocycle", back, save="Repeat")
 
 
 @require_POST
