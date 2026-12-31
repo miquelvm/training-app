@@ -1,0 +1,5 @@
+{# session; optional show_date and is_next #}
+<div class="card with-action">
+  {% include "components/session_card.html" with in_card=True %}
+  <a class="button{% if is_next %} button--primary{% endif %}" href="{% url 'logbook:session-log' session.pk %}">{% if session.is_logged %}Continue{% else %}Log{% endif %}<span class="visually-hidden"> {{ session.title }}</span></a>
+</div>

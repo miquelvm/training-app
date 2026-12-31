@@ -37,6 +37,7 @@ from .queries import (
     monday_of,
     sections_with_exercises,
     sessions_by_day,
+    sessions_to_log,
     week_on,
 )
 
@@ -124,6 +125,7 @@ def today(request):
         "days": days,
         "sessions": sessions,
         "next_session": next(to_log, None),
+        "earlier": sessions_to_log(day),
         "week": week_on(day),
         "download_reminder": download_reminder(day),
     }

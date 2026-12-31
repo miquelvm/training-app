@@ -48,3 +48,8 @@ Newest last. Do not rewrite an entry: add a new one that replaces it, and mark t
 | D-40 | The reminder shows until the first download | Data without any copy is the most at risk | Waiting 30 days | Agreed |
 | D-41 | Downloads leave out sign-ins | They would let anyone with the file open the app | A complete copy | Agreed |
 | D-42 | Limestone at dusk: heather accent, ember on tufa beige as second color | Blue did not suggest climbing | Moss green; rust with grey slate | Agreed |
+| D-43 | The last load is shown for every loaded exercise, and filled in by "Done" only for strength | A load is typed only when it changes. The load of a max pull is a result, so filling it would invent one | Filling hangs too; asking for starting loads | Agreed |
+| D-44 | Changing a load also changes the later sets that had the same load | Filled sets are no longer empty, so D-34 alone would need every set retyped | Editing each set | Agreed |
+| D-45 | Today lists unlogged sessions for 7 days, unfinished logs always | Older ones were probably not done; an unfinished log is never meant | No limit | Agreed |
+| D-46 | One page for all tests of a day; clearing a value deletes that result | Test sessions stay free of links to tests, so the data model does not change | Linking each planned exercise to a test | Agreed |
+| D-47 | For strength, "Done" fills no load in a test session, and the last load skips test sessions. Adds to D-43 | A training load is not a test result, and a tested maximum is not a training load | Treating test sessions like any other | Agreed |

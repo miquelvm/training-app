@@ -67,11 +67,25 @@ def number_field(label, limits, unit, step, **options):
     return field
 
 
+def side_labels(test):
+    side = TestResult.Side
+    return {side.LEFT: "Left", side.RIGHT: "Right"} if test.per_hand else {side.BOTH: "Result"}
+
+
+def value_field(test, label, required):
+    step = "1.25" if test.unit == "kg" else "1"
+    return number_field(label, VALUE_RANGE, test.unit, step, required=required)
+
+
+def bodyweight_field():
+    return number_field("Bodyweight", BODYWEIGHT_RANGE, "kg", "0.5", required=False)
+
+
 class ResultForm(FormMixin, forms.Form):
     """One day of a test: a single result, or one for each hand."""
 
     date = forms.DateField(widget=DateInput())
-    bodyweight_kg = number_field("Bodyweight", BODYWEIGHT_RANGE, "kg", "0.5", required=False)
+    bodyweight_kg = bodyweight_field()
     notes = forms.CharField(widget=NOTES, required=False)
 
     def __init__(self, *args, test, results=(), **kwargs):
@@ -87,15 +101,9 @@ class ResultForm(FormMixin, forms.Form):
         super().__init__(*args, initial=initial, **kwargs)
         self.fields["date"].widget.attrs["max"] = timezone.localdate().isoformat()
 
-        side = TestResult.Side
-        self.labels = (
-            {side.LEFT: "Left", side.RIGHT: "Right"} if test.per_hand else {side.BOTH: "Result"}
-        )
-        step = "1.25" if test.unit == "kg" else "1"
+        self.labels = side_labels(test)
         for each, label in self.labels.items():
-            self.fields[f"value_{each}"] = number_field(
-                label, VALUE_RANGE, test.unit, step, required=not test.per_hand
-            )
+            self.fields[f"value_{each}"] = value_field(test, label, required=not test.per_hand)
         self.order_fields(["date", *(f"value_{each}" for each in self.labels)])
 
     def clean_date(self):
@@ -118,3 +126,67 @@ class ResultForm(FormMixin, forms.Form):
         cleaned = self.cleaned_data if cleaned is None else cleaned
         entered = {side: cleaned.get(f"value_{side}") for side in self.labels}
         return {side: value for side, value in entered.items() if value is not None}
+
+
+class TestDayForm(FormMixin, forms.Form):
+    """Every test of one day. A test without a value has no result that day."""
+
+    bodyweight_kg = bodyweight_field()
+
+    def __init__(self, data=None, *, tests):
+        """`tests` have the results of the day in `day_results`."""
+        super().__init__(data)
+        # A test added after the page was opened is not in the data. It stays as it is.
+        self.tests = [test for test in tests if data is None or f"notes_{test.pk}" in data]
+        for test in self.tests:
+            for side, label in side_labels(test).items():
+                field = value_field(test, f"{label}, {test.unit}", required=False)
+                field.half_width = True
+                self.fields[self.value_name(test, side)] = field
+            self.fields[f"notes_{test.pk}"] = forms.CharField(
+                label="Notes", widget=forms.Textarea(attrs={"rows": 2}), required=False
+            )
+            for result in test.day_results:
+                self.initial[self.value_name(test, result.side)] = format_load(result.value)
+                self.initial[f"notes_{test.pk}"] = result.notes
+                if result.bodyweight_kg is not None:
+                    self.initial["bodyweight_kg"] = format_load(result.bodyweight_kg)
+
+    @staticmethod
+    def value_name(test, side):
+        return f"value_{test.pk}_{side}"
+
+    @property
+    def groups(self):
+        """Each test with its value fields and its notes, ready to show."""
+        return [
+            (
+                test,
+                [self[self.value_name(test, side)] for side in side_labels(test)],
+                self[f"notes_{test.pk}"],
+            )
+            for test in self.tests
+        ]
+
+    def values(self, test):
+        """Entered values by side."""
+        entered = {
+            side: self.cleaned_data.get(self.value_name(test, side)) for side in side_labels(test)
+        }
+        return {side: value for side, value in entered.items() if value is not None}
+
+    def notes(self, test):
+        return self.cleaned_data[f"notes_{test.pk}"]
+
+    def clean(self):
+        cleaned = super().clean()
+        if self.errors:
+            return cleaned
+        for test in self.tests:
+            if self.notes(test) and not self.values(test):
+                name = self.value_name(test, next(iter(side_labels(test))))
+                self.add_error(name, "Enter a result, or clear the notes.")
+        had_results = any(test.day_results for test in self.tests)
+        if not self.errors and not had_results and not any(map(self.values, self.tests)):
+            raise forms.ValidationError("Enter a result.")
+        return cleaned

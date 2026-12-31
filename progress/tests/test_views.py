@@ -61,6 +61,7 @@ class PageTests(ProgressTestCase):
             ("test-detail", test.pk),
             ("result-new", test.pk),
             ("result-edit", test.pk, DAY.isoformat()),
+            ("test-day", DAY.isoformat()),
             ("grades-week",),
             ("grades-mesocycle",),
             ("grades-mesocycle", program.mesocycles.first().pk),
@@ -119,6 +120,8 @@ class PageTests(ProgressTestCase):
             ("test-detail", 999),
             ("result-edit", test.pk, "2025-01-01"),
             ("result-edit", test.pk, "nonsense"),
+            ("test-day", "nonsense"),
+            ("test-day", (timezone.localdate() + timedelta(days=1)).isoformat()),
             ("grades-mesocycle", 999),
             ("load-detail", 999),
             ("load-detail", log_exercise().exercise_id, "nonsense"),
@@ -291,3 +294,92 @@ class SendsPageTests(ProgressTestCase):
         context = self.get("grades-mesocycle").context
         self.assertEqual(context["mesocycle"], second)
         self.assertEqual((context["previous"], context["next"]), (first, third))
+
+
+class TestDayTests(ProgressTestCase):
+    def setUp(self):
+        super().setUp()
+        self.pull = create_test("Test pull", per_hand=True)
+        self.reps = create_test("Test reps", unit="reps")
+        self.names = [f"notes_{self.pull.pk}", f"notes_{self.reps.pk}"]
+
+    def save(self, **values):
+        """Posts the whole page. Values are named by test and side, such as pull_left."""
+        tests = {"pull": self.pull.pk, "reps": self.reps.pk}
+        data = dict.fromkeys(self.names, "")
+        for name, value in values.items():
+            test, _, part = name.partition("_")
+            if test not in tests:
+                data[name] = value
+            elif part == "notes":
+                data[f"notes_{tests[test]}"] = value
+            else:
+                data[f"value_{tests[test]}_{part}"] = value
+        return self.post("test-day", DAY.isoformat(), **data)
+
+    def results(self):
+        fields = ["test__name", "date", "side", "value", "bodyweight_kg", "notes"]
+        return list(TestResult.objects.order_by("test__name", "side").values_list(*fields))
+
+    def test_all_results_are_saved_at_once(self):
+        session = create_session(date=DAY)
+        type(session).objects.update(kind="test")
+        response = self.save(
+            bodyweight_kg="70,5",
+            pull_left="50",
+            pull_right="52,5",
+            pull_notes="Cold",
+            reps_both="8",
+        )
+        self.assertRedirects(response, reverse("logbook:session-detail", args=[session.pk]))
+        weight = Decimal("70.5")
+        self.assertEqual(
+            self.results(),
+            [
+                ("Test pull", DAY, "left", 50, weight, "Cold"),
+                ("Test pull", DAY, "right", Decimal("52.5"), weight, "Cold"),
+                ("Test reps", DAY, "both", 8, weight, ""),
+            ],
+        )
+
+    def test_empty_tests_are_not_saved(self):
+        self.assertRedirects(self.save(pull_left="50"), reverse("progress:test-progress"))
+        self.assertEqual(self.results(), [("Test pull", DAY, "left", 50, None, "")])
+
+    def test_saving_again_corrects_only_that_day(self):
+        add_result(self.reps, 5, DAY - timedelta(days=1))
+        self.save(pull_left="50", reps_both="8")
+        page = self.get("test-day", DAY.isoformat())
+        self.assertContains(page, 'value="50"')
+        self.save(pull_left="51")
+        self.assertEqual(
+            [result[:4] for result in self.results()],
+            [
+                ("Test pull", DAY, "left", 51),
+                ("Test reps", DAY - timedelta(days=1), "both", 5),
+            ],
+        )
+
+    def test_tests_missing_from_the_page_stay_as_they_are(self):
+        self.names.pop()
+        add_result(self.reps, 8)
+        self.save(pull_left="50")
+        self.assertEqual(self.reps.results.count(), 1)
+
+    def test_wrong_input_saves_nothing(self):
+        for values, message in [
+            ({}, "Enter a result."),
+            ({"bodyweight_kg": "70"}, "Enter a result."),
+            ({"pull_left": "50", "reps_notes": "Easy"}, "Enter a result, or clear the notes."),
+            ({"pull_left": "50", "reps_both": "99999"}, "Enter 0 to 9999 reps."),
+        ]:
+            with self.subTest(values):
+                self.assertContains(self.save(**values), message)
+                self.assertEqual(self.results(), [])
+
+    def test_archived_tests_are_left_out(self):
+        self.pull.is_archived = True
+        self.pull.save()
+        page = self.get("test-day", DAY.isoformat())
+        self.assertNotContains(page, "Test pull")
+        self.assertContains(page, "Test reps")

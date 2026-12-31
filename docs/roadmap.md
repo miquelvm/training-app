@@ -2,7 +2,7 @@
 
 One step at a time. A step is finished when its checks pass, it runs on the Pi, and the user accepts it.
 
-**Current step: none.** The MVP, steps 1 to 7, is finished and runs on the Pi.
+**Current step: 8.** The MVP, steps 1 to 7, is finished and runs on the Pi.
 
 ## MVP
 
@@ -50,12 +50,35 @@ Project setup, settings, login, base template, navigation, design tokens, core c
 
 DA1 and DA4 belong to step 1. The pre-update database copy is part of the update script, also in step 1.
 
+## After the MVP
+
+### 8. Last load, To log and test day (LO11, CA6, TE4)
+- [x] A session shows the last load of each exercise, per grip and hand
+- [x] "Done" fills the last load of a strength exercise when the plan has none
+- [x] Loads of a strength exercise never pass between tests and training
+- [x] A session forgotten yesterday can be logged from Today
+- [x] All results of a test day are entered on one page
+
+### 9. Notes (PR5)
+- [ ] Notes of sessions, exercises and tests can be searched
+- [ ] Every injury can be listed
+
+### 10. Trends (PR6–PR8)
+- [ ] Readiness and RPE show per mesocycle
+- [ ] Sessions per style show per mesocycle, with unused styles at 0
+- [ ] Failed tries show beside the sends
+
+### 11. Repeat a program (PL9)
+- [ ] A program can be repeated from a new start date
+- [ ] A mesocycle can be repeated at the end of its program
+- [ ] The original and its logs do not change
+
 ## Later
 
 Not ordered. Do not prepare code for these.
 
 - Climb filters: type, and sent or not sent
-- Style-tag balance, readiness and RPE trends, mesocycle comparison
+- Mesocycle comparison
 - Loads calculated from test results
 - CSV export, automatic off-device backups
 - Dark theme

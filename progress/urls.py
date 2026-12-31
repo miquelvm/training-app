@@ -11,6 +11,7 @@ urlpatterns = [
     path("progress/tests/<int:pk>/new/", views.result_edit, name="result-new"),
     path("progress/tests/<int:pk>/<str:day>/", views.result_edit, name="result-edit"),
     path("progress/tests/<int:pk>/<str:day>/delete/", views.result_delete, name="result-delete"),
+    path("progress/test-day/<str:day>/", views.test_day, name="test-day"),
     path("progress/grades/", views.grades_week, name="grades-week"),
     path("progress/grades/mesocycle/", views.grades_mesocycle, name="grades-mesocycle"),
     path("progress/grades/mesocycle/<int:pk>/", views.grades_mesocycle, name="grades-mesocycle"),

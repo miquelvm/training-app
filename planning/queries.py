@@ -5,6 +5,8 @@ from django.db.models import Count, Prefetch, Q, QuerySet
 
 from .models import PlannedExercise, Program, Section, Session, Week
 
+TO_LOG_DAYS = 7
+
 
 def monday_of(day: date) -> date:
     return day - timedelta(days=day.weekday())
@@ -30,6 +32,19 @@ def sessions_by_day(first: date, day_count: int) -> list[tuple[date, list[Sessio
     return by_day(
         days, Session.objects.filter(date__range=(days[0], days[-1])).select_related("log")
     )
+
+
+def sessions_to_log(today: date) -> QuerySet[Session]:
+    """Earlier sessions without a finished log, newest first.
+
+    Without any log, only those of the last days: older ones were probably not done.
+    """
+    recent = Q(log=None, date__gte=today - timedelta(days=TO_LOG_DAYS))
+    unfinished = Q(log__isnull=False, log__completed_at=None)
+    sessions = Session.objects.filter(
+        recent | unfinished, date__lt=today, is_reusable=False, status=Session.Status.PLANNED
+    )
+    return sessions.select_related("log").order_by("-date", "position")
 
 
 def main_program(today: date) -> Program | None:

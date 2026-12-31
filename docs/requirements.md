@@ -21,7 +21,7 @@ Replace a written plan and paper log with one app that shows what to train today
 
 "Section" is used for parts of a session so that "block" is never ambiguous.
 
-## MVP requirements
+## Requirements
 
 ### Exercises
 - **EX1** Create, edit and archive exercises. Used exercises cannot be deleted.
@@ -38,6 +38,7 @@ Replace a written plan and paper log with one app that shows what to train today
 - **PL6** Loads are entered in kg. An optional target note records ranges and intended intensity, such as "7–10 s at 90–95%".
 - **PL7** Several sessions can share a day.
 - **PL8** Mark a session as high intensity. The mark shows on session cards and in the week view.
+- **PL9** Repeat a program from a new start date, or a mesocycle at the end of its program. Logs are not copied.
 
 ### Calendar and Today
 - **CA1** Week view is the default. Month view shows the outcome, and the session type where there is room.
@@ -45,6 +46,7 @@ Replace a written plan and paper log with one app that shows what to train today
 - **CA3** Replace any planned session, on any day, with an outdoor session.
 - **CA4** Add a one-off session outside a program.
 - **CA5** Home shows today's sessions, the current week and the current mesocycle, such as "Week 3 of 8".
+- **CA6** Home lists earlier sessions to log: unlogged ones of the last 7 days, and every unfinished log.
 
 ### Logging
 - **LO1** View a session as one list with expandable exercises.
@@ -65,15 +67,21 @@ Replace a written plan and paper log with one app that shows what to train today
 | Injured | Black | Got injured. Offers an optional body part |
 
 - **LO10** Add an unplanned exercise to a log.
+- **LO11** Show the last load of each exercise. "Done" fills it in for strength exercises without a planned load, except in test sessions.
 
 ### Tests and progress
 - **TE1** Define tests with a name, protocol, unit, optional grip, and whether each hand is tested.
 - **TE2** Record results with date, value and optional bodyweight.
 - **TE3** Show a result as a percentage of bodyweight, or of another test, when the test asks for it.
+- **TE4** Enter all results of a test day on one page, opened from the session.
 - **PR1** Test results over time.
 - **PR2** Sends by grade, per week and per mesocycle.
 - **PR3** Load history per exercise.
 - **PR4** Planned, completed, skipped and replaced sessions.
+- **PR5** Search notes, and filter them by outcome.
+- **PR6** Readiness and RPE over a mesocycle.
+- **PR7** Sessions per style in a mesocycle.
+- **PR8** Failed tries by grade.
 
 ### Data and access
 - **DA1** One account, signed in for 90 days per device.

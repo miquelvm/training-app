@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, timedelta
 
 from django.core.exceptions import ValidationError
 from django.test import TestCase
@@ -69,6 +69,76 @@ class DoneTests(LogTestCase):
         for name in ["Warm-up walk", "Test circuit"]:
             self.assertTrue(self.entry(name).done)
             self.assertEqual(self.entry(name).sets, [])
+
+    def log_earlier(self, exercise, sets, days=7, done=True, session_kind="mixed", **planned):
+        """`sets` holds (side, reps, load)."""
+        session = create_session(date=self.session.date - timedelta(days=days))
+        Session.objects.filter(pk=session.pk).update(kind=session_kind)
+        plan = plan_exercise(create_section(session), exercise, **planned)
+        log = log_session(session).exercise_logs.create(
+            exercise=exercise, planned_exercise=plan, position=1, done=done
+        )
+        for number, (side, reps, load) in enumerate(sets, start=1):
+            log.sets.create(number=number, side=side, reps=reps, load_kg=load)
+
+    def last_summary(self):
+        return self.entry().last_summary.replace("\N{NO-BREAK SPACE}", " ")
+
+    def test_done_fills_the_last_load_of_a_lift(self):
+        exercise = self.plan(sets=1, reps=5).exercise
+        self.log_earlier(exercise, [("both", 5, 90)], days=14)
+        self.log_earlier(exercise, [("both", 5, 60), ("both", 3, 62.5), ("both", 5, 50)])
+        self.log_earlier(exercise, [("both", 5, 99)], days=3, done=False)
+        self.log_earlier(exercise, [("both", 5, 99)], days=-7)
+        self.assertEqual(self.last_summary(), "3 × 62.5 kg · 31 Dec")
+        services.log_all_as_planned(self.session)
+        self.assertEqual(self.values("reps", "load_kg"), [(5, 62.5), (5, 62.5)])
+        # The plan itself still has no load.
+        self.assertNotIn("kg", self.entry().comparison[0][1])
+
+    def test_planned_load_comes_before_the_last_one(self):
+        self.log_earlier(self.plan(sets=1, load_kg=40).exercise, [("both", 5, 60)])
+        services.answer(self.entry(), True)
+        self.assertEqual(self.values("load_kg"), [(40,), (40,)])
+
+    def test_last_load_is_separate_for_each_hand(self):
+        exercise = self.plan(per_hand=True, sets=1).exercise
+        self.log_earlier(exercise, [("left", 8, 20), ("right", 8, 22.5)])
+        services.answer(self.entry(), True)
+        self.assertEqual(self.values("side", "load_kg"), [("left", 20), ("right", 22.5)] * 2)
+
+    def test_last_load_of_a_hang_is_shown_for_its_grip_but_not_filled(self):
+        exercise = self.plan(kind="hang", per_hand=True, sets=1, grip="half_crimp").exercise
+        self.log_earlier(
+            exercise, [("left", None, 35), ("right", None, 40)], days=14, grip="half_crimp"
+        )
+        self.log_earlier(exercise, [("both", None, 30)], grip="open_hand")
+        self.assertEqual(self.last_summary(), "left 35 kg, right 40 kg · 24 Dec")
+        services.answer(self.entry(), True)
+        self.assertEqual(self.values("load_kg"), [(None,)] * 4)
+
+    def test_done_in_a_test_session_fills_no_load(self):
+        exercise = self.plan(sets=1, reps=3).exercise
+        self.log_earlier(exercise, [("both", 5, 60)])
+        Session.objects.filter(pk=self.session.pk).update(kind="test")
+        self.session.refresh_from_db()
+        self.assertEqual(self.last_summary(), "5 × 60 kg · 31 Dec")
+        services.answer(self.entry(), True)
+        self.assertEqual(self.values("reps", "load_kg"), [(3, None), (3, None)])
+
+    def test_tested_lift_is_not_the_last_load(self):
+        exercise = self.plan(sets=1, reps=5).exercise
+        self.log_earlier(exercise, [("both", 5, 60)], days=14)
+        self.log_earlier(exercise, [("both", 3, 90)], session_kind="test")
+        self.assertEqual(self.last_summary(), "5 × 60 kg · 24 Dec")
+        services.answer(self.entry(), True)
+        self.assertEqual(self.values("load_kg"), [(60,), (60,)])
+
+    def test_tested_hang_is_the_last_load(self):
+        exercise = self.plan(kind="hang", sets=1).exercise
+        self.log_earlier(exercise, [("both", None, 30)], days=14)
+        self.log_earlier(exercise, [("both", None, 45)], session_kind="test")
+        self.assertEqual(self.last_summary(), "45 kg · 31 Dec")
 
     def test_done_twice_keeps_entered_values(self):
         self.plan(sets=1, reps=5)

@@ -1,0 +1,36 @@
+{% extends "planning/form.html" %}
+{% block intro %}<p class="muted">{{ day|date:"D j M Y" }}</p>{% endblock %}
+{% block form %}
+{% if form.tests %}
+  <form class="stack" method="post">
+    {% csrf_token %}
+    <div class="form">{% include "components/field.html" with field=form.bodyweight_kg %}</div>
+    {% for test, values, notes in form.groups %}
+      <section class="card stack">
+        <h2 id="test-{{ test.pk }}">{{ test.name }}</h2>
+        <div class="form" role="group" aria-labelledby="test-{{ test.pk }}">
+          {% for field in values %}
+            <div class="field field--half">
+              {{ field.label_tag }}
+              {{ field }}
+              {{ field.errors }}
+            </div>
+          {% endfor %}
+        </div>
+        <details class="fold"{% if notes.value %} open{% endif %}>
+          <summary class="fold__head"><span>Notes</span>{% icon "chevron-down" %}</summary>
+          {% if test.protocol %}<p class="muted">{{ test.protocol|linebreaksbr }}</p>{% endif %}
+          <div class="field">
+            <label class="visually-hidden" for="{{ notes.id_for_label }}">Notes, {{ test.name }}</label>
+            {{ notes }}
+          </div>
+        </details>
+      </section>
+    {% endfor %}
+    <button class="button button--primary">Save</button>
+  </form>
+{% else %}
+  {% include "components/empty.html" with text="No tests." %}
+  <div class="actions"><a class="button button--primary" href="{% url 'progress:test-new' %}">Add test</a></div>
+{% endif %}
+{% endblock %}

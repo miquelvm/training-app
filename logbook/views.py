@@ -63,6 +63,9 @@ def session_detail(request, pk):
         "sections": sections,
         "added": added,
         "attempts": queries.climb_attempts(session),
+        "can_enter_results": session.kind == Session.Kind.TEST
+        and session.status == Session.Status.PLANNED
+        and session.date <= timezone.localdate(),
         "back": session_back(session),
     }
     return render(request, "logbook/session_detail.html", context)

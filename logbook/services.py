@@ -46,12 +46,23 @@ def _set_done(log: ExerciseLog, done: bool) -> None:
         log.save(update_fields=["done"])
 
 
+def _fill_last_loads(entry: Entry, sets: list[SetLog]) -> None:
+    """Only for strength in training. The load of a hang, pull or test may be its result."""
+    if entry.exercise.kind != Exercise.Kind.STRENGTH or entry.session.kind == Session.Kind.TEST:
+        return
+    last = entry.last_sets
+    for each in sets:
+        if each.load_kg is None and each.side in last:
+            each.load_kg = last[each.side].load_kg
+
+
 def _record_done(entry: Entry) -> None:
     """Copies the planned sets, unless sets were entered already."""
     log = _open_entry(entry)
     _set_done(log, True)
     if entry.planned and not log.sets.exists():
         sets = planned_sets(entry.planned)
+        _fill_last_loads(entry, sets)
         for each in sets:
             each.exercise_log = log
         SetLog.objects.bulk_create(sets)

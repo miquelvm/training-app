@@ -1,6 +1,7 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
-from django.db.models import Count, Prefetch, Q, QuerySet
+from django.db.models import Count, F, Prefetch, Q, QuerySet, Value, Window
+from django.db.models.functions import Coalesce, Rank
 
 from library.models import Exercise
 from planning.models import PlannedExercise, Section, Session, format_load
@@ -51,6 +52,14 @@ def planned_sets(planned: PlannedExercise) -> list[SetLog]:
     ]
 
 
+def loaded_sets() -> QuerySet[SetLog]:
+    """Sets with a load, of exercises that were done. The grip comes from the plan."""
+    return SetLog.objects.filter(exercise_log__done=True, load_kg__isnull=False).annotate(
+        date=F("exercise_log__session_log__session__date"),
+        grip=Coalesce("exercise_log__planned_exercise__grip", Value("")),
+    )
+
+
 @dataclass
 class Entry:
     """One exercise of a session: planned, logged, or both."""
@@ -58,6 +67,8 @@ class Entry:
     session: Session
     planned: PlannedExercise | None = None
     log: ExerciseLog | None = None
+    # The loaded sets of the last session before this one with the same exercise and grip.
+    last: list[SetLog] = field(default_factory=list)
 
     @property
     def key(self) -> str:
@@ -67,6 +78,40 @@ class Entry:
     @property
     def exercise(self) -> Exercise:
         return self.planned.exercise if self.planned else self.log.exercise
+
+    @property
+    def grip(self) -> str:
+        return self.planned.grip if self.planned else ""
+
+    @property
+    def last_sets(self) -> dict[str, SetLog]:
+        """The heaviest set of last time, by side."""
+        both, left, right = SetLog.Side.BOTH, SetLog.Side.LEFT, SetLog.Side.RIGHT
+        heaviest = {}
+        for side in [left, right] if self.exercise.per_hand else [both]:
+            sets = [each for each in self.last if each.side in (side, both)]
+            if sets:
+                heaviest[side] = max(sets, key=lambda each: (each.load_kg, each.reps or 0))
+        return heaviest
+
+    @property
+    def last_summary(self) -> str:
+        """Such as "5 × 60 kg · 2 Jan", or "left 35 kg, right 40 kg · 2 Jan"."""
+        texts = {}
+        for side, each in self.last_sets.items():
+            load = f"{format_load(each.load_kg)} kg"
+            shows_reps = self.exercise.kind == Exercise.Kind.STRENGTH and each.reps
+            text = f"{each.reps} × {load}" if shows_reps else load
+            texts[side] = text
+        if len(texts) == 2 and len(set(texts.values())) == 1:
+            texts = {SetLog.Side.BOTH: next(iter(texts.values()))}
+        parts = [
+            text if side == SetLog.Side.BOTH else f"{side} {text}" for side, text in texts.items()
+        ]
+        day = self.last[0].date
+        # Lines break between the parts, not inside "60 kg" or "2 Jan".
+        parts = [part.replace(" ", "\N{NO-BREAK SPACE}") for part in parts]
+        return f"{', '.join(parts)} · {day.day}\N{NO-BREAK SPACE}{day:%b}"
 
     @property
     def is_climbing(self) -> bool:
@@ -188,6 +233,34 @@ def _exercise_logs() -> QuerySet[ExerciseLog]:
     return logs.prefetch_related("sets", "tallies", "styles")
 
 
+def _add_last(session: Session, entries: list[Entry]) -> None:
+    """Fills `last`. A completed or cancelled session does not show it."""
+    if session.is_completed or session.status != Session.Status.PLANNED:
+        return
+    exercises = {entry.exercise.pk for entry in entries if "load_kg" in entry.set_fields}
+    if not exercises:
+        return
+    # "Done" fills the last load of a lift, so a tested maximum must not become one.
+    tested_lifts = Q(
+        exercise_log__exercise__kind=Exercise.Kind.STRENGTH,
+        exercise_log__session_log__session__kind=Session.Kind.TEST,
+    )
+    exercise, session_log = F("exercise_log__exercise"), F("exercise_log__session_log")
+    newest_first = [F("date").desc(), session_log.desc()]
+    sets = (
+        loaded_sets()
+        .filter(~tested_lifts, exercise_log__exercise__in=exercises, date__lt=session.date)
+        .annotate(rank=Window(Rank(), partition_by=[exercise, F("grip")], order_by=newest_first))
+        .filter(rank=1)
+        .select_related("exercise_log")
+    )
+    last: dict[tuple[int, str], list[SetLog]] = {}
+    for each in sets:
+        last.setdefault((each.exercise_log.exercise_id, each.grip), []).append(each)
+    for entry in entries:
+        entry.last = last.get((entry.exercise.pk, entry.grip), [])
+
+
 def session_entries(session: Session) -> tuple[list[tuple[Section, list[Entry]]], list[Entry]]:
     """The planned entries by section, and those added while logging."""
     logs = list(_exercise_logs().filter(session_log=session.log)) if session.is_logged else []
@@ -199,21 +272,28 @@ def session_entries(session: Session) -> tuple[list[tuple[Section, list[Entry]]]
         ]
         sections.append((section, entries))
     added = [Entry(session, None, log) for log in logs if not log.planned_exercise_id]
+    _add_last(session, [entry for _, entries in sections for entry in entries] + added)
     return sections, added
 
 
 def find_entry(session: Session, key: str) -> Entry | None:
     """The entry of a URL: "p12" is a planned exercise, "e5" an added one."""
     logs = _exercise_logs().filter(session_log__session=session)
+    planned = None
     if key.startswith("e"):
         log = logs.filter(pk=key[1:], planned_exercise=None).first()
-        return log and Entry(session, None, log)
-    planned = (
-        PlannedExercise.objects.select_related("exercise", "section")
-        .filter(pk=key[1:], section__session=session)
-        .first()
-    )
-    return planned and Entry(session, planned, logs.filter(planned_exercise=planned).first())
+    else:
+        planned = (
+            PlannedExercise.objects.select_related("exercise", "section")
+            .filter(pk=key[1:], section__session=session)
+            .first()
+        )
+        log = planned and logs.filter(planned_exercise=planned).first()
+    if not planned and not log:
+        return None
+    entry = Entry(session, planned, log)
+    _add_last(session, [entry])
+    return entry
 
 
 def climb_attempts(session: Session) -> list[ClimbAttempt]:

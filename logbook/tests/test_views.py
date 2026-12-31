@@ -89,13 +89,44 @@ class PageTests(LogbookTestCase):
             climb = NamedClimb(name=f"Test climb {number}", grade=4)
             services.add_climb(self.session, climb)
         # Two of each are the session and user.
-        for limit, page in [(10, "session-detail"), (11, "session-log")]:
+        for limit, page in [(11, "session-detail"), (12, "session-log")]:
             with self.subTest(page), self.assertNumQueries(limit):
                 self.get(page)
         with self.assertNumQueries(3):
             self.client.get(reverse("logbook:climb-list"))
         with self.assertNumQueries(4):
             self.client.get(climb.get_absolute_url())
+
+    def test_unfinished_log_stays_on_today(self):
+        log = log_session(self.session, completed=False)
+        day = self.session.date + timedelta(days=60)
+        with mock.patch("django.utils.timezone.localdate", return_value=day):
+            self.assertContains(self.client.get("/"), "Continue")
+            SessionLog.objects.filter(pk=log.pk).update(completed_at="2030-01-08T10:00Z")
+            self.assertNotContains(self.client.get("/"), "To log")
+
+    def test_last_load_is_shown_until_the_log_is_finished(self):
+        earlier = create_session(date=self.session.date - timedelta(days=2))
+        plan_exercise(create_section(earlier), self.lift.exercise, sets=1, reps=5, load_kg=55)
+        services.log_all_as_planned(earlier)
+        expected = "Last: " + "5 × 55 kg".replace(" ", "\N{NO-BREAK SPACE}")
+        for page in ["session-detail", "session-log"]:
+            with self.subTest(page):
+                self.assertContains(self.get(page), expected)
+        log_session(self.session)
+        self.assertNotContains(self.get("session-detail"), "Last:")
+
+    def test_results_are_entered_from_a_test_session_that_has_come(self):
+        def shows_link(day, **changes):
+            Session.objects.filter(pk=self.session.pk).update(**changes)
+            with mock.patch("django.utils.timezone.localdate", return_value=day):
+                return "Enter results" in self.get("session-detail").content.decode()
+
+        day = self.session.date
+        self.assertFalse(shows_link(day))
+        self.assertTrue(shows_link(day, kind="test"))
+        self.assertFalse(shows_link(day - timedelta(days=1)))
+        self.assertFalse(shows_link(day, status="skipped"))
 
     def test_reusable_sessions_have_no_log(self):
         reusable = create_session(is_reusable=True)

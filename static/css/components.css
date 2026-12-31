@@ -243,6 +243,7 @@ form:not(:has([value="outdoors"]:checked)) .field--outdoors {
 
 .form > .field--half {
   grid-column: auto;
+  align-content: start;
 }
 
 /* Number field */

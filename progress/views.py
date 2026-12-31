@@ -9,12 +9,12 @@ from django.utils import timezone
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
 from library.models import Exercise
-from planning.models import PlannedExercise, Program
+from planning.models import PlannedExercise, Program, Session
 from planning.queries import main_program, monday_of, week_on
-from planning.views import day_from_url, render_form
+from planning.views import day_from_url, render_form, session_back
 
 from . import queries, services
-from .forms import ResultForm, TestForm
+from .forms import ResultForm, TestDayForm, TestForm
 from .models import Test
 
 form_view = require_http_methods(["GET", "HEAD", "POST"])
@@ -101,6 +101,24 @@ def result_delete(request, pk, day):
     services.delete_results(test, day_from_url(day, None))
     messages.success(request, "Result deleted.")
     return redirect("progress:test-detail", pk)
+
+
+@form_view
+def test_day(request, day):
+    """All results of one day, opened from its test session."""
+    day = day_from_url(day, None)
+    if day > timezone.localdate():
+        raise Http404
+    sessions = Session.objects.filter(is_reusable=False, kind=Session.Kind.TEST, date=day)
+    session = sessions.first()
+    back = session_back(session) if session else ("Tests", reverse("progress:test-progress"))
+    form = TestDayForm(request.POST or None, tests=queries.tests_with_results_on(day))
+    if form.is_valid():
+        services.save_test_day(form, day)
+        messages.success(request, "Results saved.")
+        return redirect(back[1])
+    template = "progress/test_day.html"
+    return render_form(request, form, "Test results", back, template, day=day)
 
 
 @require_safe

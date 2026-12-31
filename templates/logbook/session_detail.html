@@ -3,6 +3,11 @@
 {% block content %}
 {% include "components/back.html" %}
 {% include "planning/_session_head.html" %}
+{% if can_enter_results %}
+  <div class="actions">
+    <a class="button" href="{% url 'progress:test-day' session.date|date:'Y-m-d' %}">Enter results</a>
+  </div>
+{% endif %}
 {% for section, entries in sections %}
   <section class="section">
     <div>

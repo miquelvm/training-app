@@ -74,7 +74,9 @@ Test ─< TestResult          AppState (single row)
 **ExerciseLog**: `session_log`, `planned_exercise` (optional), `exercise`, `position`, `done` (yes, no, or not answered), `notes`, `styles`
 - No `planned_exercise` means it was added while logging, or removed from the plan afterwards.
 - Unique per session log and planned exercise.
-- "Done" creates the planned sets, unless there are sets already. Entering a set value or a count marks the exercise done.
+- "Done" creates the planned sets, unless there are sets already. Without a planned load, a strength set gets the last load, except in a test session.
+- The **last load** comes from the latest earlier day with the same exercise and grip: the heaviest set of each side. For strength, test sessions are skipped. It is not stored.
+- Entering a set value or a count marks the exercise done.
 - Not done keeps the entered sets and counts. **They do not count:** leave out exercise logs that are not `done` in every total.
 
 **SetLog**: `exercise_log`, `number`, `side` (both, left, right), `reps`, `seconds`, `load_kg`, `rpe`
@@ -103,6 +105,7 @@ Test ─< TestResult          AppState (single row)
 **TestResult**: `test`, `date`, `side`, `value`, `bodyweight_kg`, `notes`. Unique per test, date and side.
 - The form shows both hands of a day together, with one bodyweight and one note. One hand is enough.
 - The date is today or earlier.
+- A test day page shows every active test with one bodyweight. It belongs to a date, not to the session: moving a logged test session leaves its results behind. Saving replaces that day's results of the tests shown.
 
 Nothing calculated is stored. Percentages, totals and chart data come from queries:
 - **Sends and load** count on the date of the session, planned or not. Partial logs count.

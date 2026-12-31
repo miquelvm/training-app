@@ -13,12 +13,12 @@ from django.db.models import (
     QuerySet,
     Subquery,
     Sum,
-    Value,
     Window,
 )
-from django.db.models.functions import Coalesce, RowNumber
+from django.db.models.functions import RowNumber
 
 from logbook.models import ClimbAttempt, ClimbTally, SetLog
+from logbook.queries import loaded_sets
 from planning.models import Mesocycle, PlannedExercise, Program, Week, format_load
 
 from .models import Test, TestResult
@@ -60,6 +60,14 @@ def tests_with_latest() -> QuerySet[Test]:
     latest = TestResult.objects.filter(date=Subquery(last_day)).select_related("test")
     return Test.objects.filter(is_archived=False).prefetch_related(
         Prefetch("results", latest, to_attr="latest")
+    )
+
+
+def tests_with_results_on(day: date) -> QuerySet[Test]:
+    """Active tests, each with the results of the day in `day_results`."""
+    results = TestResult.objects.filter(date=day)
+    return Test.objects.filter(is_archived=False).prefetch_related(
+        Prefetch("results", results, to_attr="day_results")
     )
 
 
@@ -141,14 +149,6 @@ def dated_mesocycles() -> list[Mesocycle]:
 # Load
 
 
-def _loaded_sets() -> QuerySet[SetLog]:
-    """Sets with a load, of exercises that were done. The grip comes from the plan."""
-    return SetLog.objects.filter(exercise_log__done=True, load_kg__isnull=False).annotate(
-        date=F("exercise_log__session_log__session__date"),
-        grip=Coalesce("exercise_log__planned_exercise__grip", Value("")),
-    )
-
-
 def _heaviest(*groups: str, order: list) -> Window:
     """Numbers the sets of each group, starting at the first of `order`, then the heaviest."""
     heaviest = [*order, F("load_kg").desc(), F("reps").desc(nulls_last=True), "pk"]
@@ -158,7 +158,7 @@ def _heaviest(*groups: str, order: list) -> Window:
 def latest_loads() -> list[SetLog]:
     """The heaviest set of the latest day, for each exercise and grip."""
     rank = _heaviest("exercise_log__exercise", "grip", order=[F("date").desc()])
-    sets = _loaded_sets().annotate(rank=rank).filter(rank=1)
+    sets = loaded_sets().annotate(rank=rank).filter(rank=1)
     sets = list(sets.select_related("exercise_log__exercise"))
     for each in sets:
         each.grip_label = grip_label(each.grip)
@@ -172,7 +172,7 @@ def grip_label(grip: str) -> str:
 def load_history(exercise_id: int, grip: str) -> History:
     """The heaviest set of each day, per hand if any set was logged per hand."""
     sets = (
-        _loaded_sets()
+        loaded_sets()
         .filter(exercise_log__exercise=exercise_id, grip=grip)
         .annotate(rank=_heaviest("date", "side", order=[]))
         .filter(rank=1)

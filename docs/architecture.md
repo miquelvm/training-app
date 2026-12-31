@@ -79,7 +79,7 @@ Create `services.py` and `queries.py` only when needed. No repositories, base se
 | `/plan/reusable/` | Reusable sessions |
 | `/sessions/new/?day=YYYY-MM-DD` | Add a one-off session |
 | `/sessions/<id>/`, `/sessions/<id>/edit/`, `/sessions/<id>/log/` | View, plan and log a session |
-| `/progress/`, `/progress/tests/`, `/progress/grades/`, `/progress/load/`, `/progress/sessions/` | Progress |
+| `/progress/`, `/progress/tests/`, `/progress/test-day/YYYY-MM-DD/`, `/progress/grades/`, `/progress/load/`, `/progress/sessions/` | Progress |
 | `/exercises/`, `/climbs/`, `/tests/`, `/settings/` | Under More |
 
 ## HTMX

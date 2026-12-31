@@ -125,7 +125,7 @@ class PageTests(PlanningTestCase):
         ]:
             with self.subTest(page[0]), self.assertNumQueries(limit):
                 self.get(*page)
-        for limit, name in [(5, "today"), (4, "calendar"), (3, "calendar-month")]:
+        for limit, name in [(6, "today"), (4, "calendar"), (3, "calendar-month")]:
             with self.subTest(name), on_day(self.week.start_date), self.assertNumQueries(limit):
                 self.get(name)
 
@@ -366,7 +366,7 @@ class TodayTests(PlanningTestCase):
             response = self.get("today")
         self.assertContains(response, "No session today.")
         self.assertContains(response, "Week 1 of 8")
-        self.assertNotContains(response, "Finger day")
+        self.assertEqual(response.context["sessions"], [])
 
     def test_outside_a_program(self):
         day = MONDAY - timedelta(days=3)
@@ -381,6 +381,27 @@ class TodayTests(PlanningTestCase):
         services.save_as_reusable(self.session)
         with on_day(self.session.date):
             self.assertEqual(self.get("today").context["sessions"], [self.session])
+
+    def test_unlogged_session_is_listed_for_a_week(self):
+        day = self.session.date
+        for days, expected in [(0, []), (1, [self.session]), (7, [self.session]), (8, [])]:
+            with self.subTest(days), on_day(day + timedelta(days=days)):
+                self.assertEqual(list(self.get("today").context["earlier"]), expected)
+        with on_day(day + timedelta(days=1)):
+            self.assertContains(self.get("today"), "To log")
+            self.assertContains(
+                self.get("today"), reverse("logbook:session-log", args=[self.session.pk])
+            )
+
+    def test_only_sessions_that_can_be_logged_are_listed(self):
+        day = self.session.date + timedelta(days=1)
+        services.save_as_reusable(self.session)
+        for status in (Session.Status.SKIPPED, Session.Status.REPLACED):
+            Session.objects.filter(pk=self.session.pk).update(status=status)
+            with self.subTest(status), on_day(day):
+                response = self.get("today")
+                self.assertFalse(response.context["earlier"])
+                self.assertNotContains(response, "To log")
 
     def test_download_reminder_appears_after_30_days(self):
         with on_day(MONDAY):
