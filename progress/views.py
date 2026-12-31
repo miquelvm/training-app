@@ -1,6 +1,7 @@
 from datetime import timedelta
 
 from django.contrib import messages
+from django.core.paginator import Paginator
 from django.db.models import ProtectedError
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
@@ -14,8 +15,10 @@ from planning.queries import main_program, monday_of, week_on
 from planning.views import day_from_url, render_form, session_back
 
 from . import queries, services
-from .forms import ResultForm, TestDayForm, TestForm
+from .forms import NotesForm, ResultForm, TestDayForm, TestForm
 from .models import Test
+
+NOTES_PER_PAGE = 30
 
 form_view = require_http_methods(["GET", "HEAD", "POST"])
 
@@ -252,3 +255,18 @@ def session_counts(request, pk=None):
         context["groups"] = [group for group in groups if group[1]]
         context |= neighbors(programs, program)
     return render(request, "progress/session_counts.html", context)
+
+
+# Notes
+
+
+@require_safe
+def notes(request):
+    form = NotesForm(request.GET)
+    page, found = None, []
+    if form.is_valid():
+        search = queries.NoteSearch(form.cleaned_data["q"].split(), form.cleaned_data["outcome"])
+        page = Paginator(search.keys(), NOTES_PER_PAGE).get_page(request.GET.get("page"))
+        found = search.load(page.object_list)
+    context = {"form": form, "page": page, "found": found, "is_filtered": form.has_changed()}
+    return render(request, "progress/notes.html", context)

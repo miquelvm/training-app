@@ -41,10 +41,12 @@ class PageTests(ProgressTestCase):
         for number in range(start, start + count):
             day = DAY + timedelta(days=number)
             for each in (test, other):
-                add_result(each, 40 + number, day, "left", bodyweight_kg=70)
+                add_result(each, 40 + number, day, "left", bodyweight_kg=70, notes="Tired")
                 add_result(each, 41 + number, day, "right", bodyweight_kg=70)
             lift = log_exercise(day, f"Test lift {number}")
             lift.sets.create(number=1, load_kg=60)
+            lift.notes = "Easy"
+            lift.save()
             log_exercise(day).sets.create(number=1, load_kg=60 + number)
             climb = log_exercise(day, "Test climb", "climbing")
             climb.tallies.create(grade=number % 18, flashes=1)
@@ -70,6 +72,7 @@ class PageTests(ProgressTestCase):
             ("load-detail", exercise.pk, "half_crimp"),
             ("session-counts",),
             ("session-counts", program.pk),
+            ("notes",),
             ("test-list",),
             ("test-archived",),
             ("test-new",),
@@ -104,6 +107,7 @@ class PageTests(ProgressTestCase):
             ("grades-mesocycle", "No mesocycles."),
             ("load-list", "No loads logged."),
             ("session-counts", "No program."),
+            ("notes", "No notes."),
         ]:
             with self.subTest(page):
                 self.assertContains(self.get(page), text)
@@ -383,3 +387,42 @@ class TestDayTests(ProgressTestCase):
         page = self.get("test-day", DAY.isoformat())
         self.assertNotContains(page, "Test pull")
         self.assertContains(page, "Test reps")
+
+
+class NotesPageTests(ProgressTestCase):
+    def test_each_result_links_to_the_page_that_shows_the_note(self):
+        finished = log_session(create_session(date=DAY, title="Finished"))
+        unfinished = log_session(create_session(date=DAY, title="Unfinished"), completed=False)
+        for log in (finished, unfinished):
+            log.notes = "Good skin"
+            log.save()
+        test = create_test()
+        add_result(test, 50, notes="Good warm-up")
+        page = self.get("notes", q="good")
+        for url in [
+            reverse("logbook:session-detail", args=[finished.session_id]),
+            reverse("logbook:session-log", args=[unfinished.session_id]),
+            reverse("progress:result-edit", args=[test.pk, DAY.isoformat()]),
+        ]:
+            self.assertContains(page, f'href="{url}"', count=1)
+
+    def test_pages_keep_the_search(self):
+        test = create_test()
+        for number in range(31):
+            add_result(test, 50, DAY + timedelta(days=number), notes=f"Good day {number}")
+        page = self.get("notes", q="good day")
+        self.assertContains(page, "?q=good+day&amp;page=2")
+        self.assertNotContains(page, "Good day 0")
+        page = self.get("notes", q="good day", page=2)
+        self.assertContains(page, "Good day 0")
+        self.assertContains(page, "2 of 2")
+
+    def test_nothing_found_and_wrong_filters(self):
+        self.assertContains(self.get("notes", q="skin"), "Nothing found.")
+        self.assertContains(self.get("notes", outcome="injured"), "Nothing found.")
+        self.assertContains(self.get("notes", outcome="other"), "Select a valid choice")
+        self.assertContains(self.get("notes", page="x"), "No notes.")
+
+    def test_notes_are_escaped(self):
+        add_result(create_test(), 50, notes="<b>Bold</b>")
+        self.assertContains(self.get("notes"), "&lt;b&gt;Bold")

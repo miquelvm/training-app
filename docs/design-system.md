@@ -105,7 +105,7 @@ Each lives in `templates/components/` with its styles in `static/css/components.
 | **Scale** | Readiness 1–5 and RPE 1–10 as radio buttons. RPE wraps to two rows of five |
 | **Outcome picker** | Four radio tiles, two by two, with icon and label |
 | **Card** | Surface, 14 px radius, 16 px padding, no shadow. Never put a card inside a card. The current week on Today is tufa |
-| **Session card** | Title, type, "High" badge if marked, status or outcome. Whole card opens the session |
+| **Session card** | Title, type, "High" badge if marked, status or outcome. Whole card opens the session. Under Notes, the same card shows the notes found, also for a test |
 | **Session mark** | One session as a 28 px circle, in the week strip and month view: ring for planned, `skip-forward` for skipped, `arrow-right-left` for replaced. Accessible label with type and status |
 | **Segments** | Switch between two views of the same data, such as Week and Month |
 | **Exercise row** | Closed: name, planned summary ("4 × 6 · 60 kg"), target note, last load ("Last: 6 × 60 kg · 2 Jan"), done state. Open: sets and notes |
@@ -127,7 +127,7 @@ Each lives in `templates/components/` with its styles in `static/css/components.
 - **Log:** the same list, editable. "Done" on a closed row fills in the plan; open the row to edit it. **All as planned** marks every unanswered exercise. Then readiness, RPE, outcome, notes and **Finish**, the only primary button; Done and Not done are secondary.
 - **Calendar week:** seven stacked days on phones, today first in view.
 - **Calendar month:** one row per week. The whole row opens that week, because a single day is too narrow to tap.
-- **Progress:** four links. Tests and Load open a list with the latest values, and each item opens its chart. Sends by grade and Sessions open directly. Results are added and edited here, or all at once from a test session; tests are defined under More.
+- **Progress:** five links. Tests and Load open a list with the latest values, and each item opens its chart. Sends by grade, Sessions and Notes open directly. Results are added and edited here, or all at once from a test session; tests are defined under More.
 
 ## Interaction
 

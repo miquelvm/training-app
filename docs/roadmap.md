@@ -2,7 +2,7 @@
 
 One step at a time. A step is finished when its checks pass, it runs on the Pi, and the user accepts it.
 
-**Current step: 8.** The MVP, steps 1 to 7, is finished and runs on the Pi.
+**Current step: 9.** Steps 1 to 8 are finished and run on the Pi.
 
 ## MVP
 
@@ -60,8 +60,8 @@ DA1 and DA4 belong to step 1. The pre-update database copy is part of the update
 - [x] All results of a test day are entered on one page
 
 ### 9. Notes (PR5)
-- [ ] Notes of sessions, exercises and tests can be searched
-- [ ] Every injury can be listed
+- [x] Notes of sessions, exercises and tests can be searched
+- [x] Every injury can be listed
 
 ### 10. Trends (PR6–PR8)
 - [ ] Readiness and RPE show per mesocycle

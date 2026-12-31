@@ -20,6 +20,7 @@ urlpatterns = [
     path("progress/load/<int:pk>/<slug:grip>/", views.load_detail, name="load-detail"),
     path("progress/sessions/", views.session_counts, name="session-counts"),
     path("progress/sessions/<int:pk>/", views.session_counts, name="session-counts"),
+    path("progress/notes/", views.notes, name="notes"),
     path("tests/", views.test_list, name="test-list"),
     path("tests/archived/", views.test_list, {"archived": True}, name="test-archived"),
     path("tests/new/", views.test_edit, name="test-new"),

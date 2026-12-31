@@ -53,3 +53,4 @@ Newest last. Do not rewrite an entry: add a new one that replaces it, and mark t
 | D-45 | Today lists unlogged sessions for 7 days, unfinished logs always | Older ones were probably not done; an unfinished log is never meant | No limit | Agreed |
 | D-46 | One page for all tests of a day; clearing a value deletes that result | Test sessions stay free of links to tests, so the data model does not change | Linking each planned exercise to a test | Agreed |
 | D-47 | For strength, "Done" fills no load in a test session, and the last load skips test sessions. Adds to D-43 | A training load is not a test result, and a tested maximum is not a training load | Treating test sessions like any other | Agreed |
+| D-48 | Searching notes also matches exercise and test names, not session titles | "Pull-up" finds every note on pull-ups; a title would match every note of the session | Note text only | Agreed |

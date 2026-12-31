@@ -1,0 +1,14 @@
+{# each: DayNotes #}
+<a class="session-card card" href="{% if not each.log %}{% url 'progress:result-edit' each.test_id each.date|date:'Y-m-d' %}{% elif each.log.completed_at %}{% url 'logbook:session-detail' each.log.session_id %}{% else %}{% url 'logbook:session-log' each.log.session_id %}{% endif %}">
+  <span class="session-card__title">{{ each.title }}</span>
+  <span class="badges">
+    <span class="muted">{{ each.date|date:"D j M Y" }}{% if not each.log %} · Test{% elif each.log.injury_area %} · {{ each.log.injury_area }}{% endif %}</span>
+    {% if each.log %}{% include "components/outcome.html" with log=each.log %}{% endif %}
+  </span>
+  {% for name, text in each.notes %}
+    <span class="session-card__note">
+      {% if name %}<span class="label">{{ name }}</span><br>{% endif %}
+      {{ text|linebreaksbr }}
+    </span>
+  {% endfor %}
+</a>

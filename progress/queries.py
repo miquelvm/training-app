@@ -3,7 +3,9 @@ from datetime import date, timedelta
 from decimal import Decimal
 
 from django.db.models import (
+    BooleanField,
     Count,
+    ExpressionWrapper,
     F,
     Max,
     Min,
@@ -17,7 +19,7 @@ from django.db.models import (
 )
 from django.db.models.functions import RowNumber
 
-from logbook.models import ClimbAttempt, ClimbTally, SetLog
+from logbook.models import ClimbAttempt, ClimbTally, ExerciseLog, SessionLog, SetLog
 from logbook.queries import loaded_sets
 from planning.models import Mesocycle, PlannedExercise, Program, Week, format_load
 
@@ -244,3 +246,93 @@ def session_counts(program: Program, today: date) -> tuple[list[SessionCounts], 
     planned = [counts for counts in mesocycles.values() if counts.total]
     current_weeks = [counts for counts in by_week.get(current and current.pk, []) if counts.total]
     return planned, current.name if current else "", current_weeks
+
+
+# Notes
+
+
+@dataclass
+class DayNotes:
+    """The notes of one session, or of one test on one day."""
+
+    date: date
+    title: str
+    log: SessionLog | None = None
+    test_id: int | None = None
+    # Exercise name, empty for the session or test itself, and text.
+    notes: list[tuple[str, str]] = field(default_factory=list)
+
+
+def _contains(words: list[str], *names: str) -> Q:
+    """Every word is in at least one of the fields."""
+    condition = Q()
+    for word in words:
+        condition &= Q(*[(f"{name}__icontains", word) for name in names], _connector=Q.OR)
+    return condition
+
+
+class NoteSearch:
+    """Finds notes that contain every word, newest first.
+
+    Tests have no outcome, so they are only found without one. Without words, every injured session
+    is found, even if it has no note.
+    """
+
+    def __init__(self, words: list[str], outcome: str = ""):
+        self.exercise_logs = (
+            ExerciseLog.objects.exclude(notes="")
+            .filter(_contains(words, "notes", "exercise__name"))
+            .select_related("exercise")
+        )
+        has_text = ~Q(notes="") | ~Q(injury_area="")
+        own_match = has_text & _contains(words, "notes", "injury_area")
+        logs = SessionLog.objects.annotate(
+            own_match=ExpressionWrapper(own_match, output_field=BooleanField())
+        )
+        if outcome:
+            logs = logs.filter(outcome=outcome)
+        if words or outcome != SessionLog.Outcome.INJURED:
+            logs = logs.filter(
+                Q(own_match=True) | Q(pk__in=self.exercise_logs.values("session_log"))
+            )
+        self.logs = logs
+        results = TestResult.objects.none() if outcome else TestResult.objects.exclude(notes="")
+        self.results = results.filter(_contains(words, "notes", "test__name"))
+
+    def keys(self) -> list[tuple[date, str, int]]:
+        """Day, "log" or "test", and id of everything found. Light enough to page through."""
+        logs = self.logs.order_by("session__position", "pk").values_list("session__date", "pk")
+        tests = (
+            self.results.order_by("test__name", "test_id")
+            .values_list("date", "test_id", "test__name")
+            .distinct()
+        )
+        keys = [(day, "log", pk) for day, pk in logs]
+        keys += [(day, "test", pk) for day, pk, _ in tests]
+        # Reversing keeps the order within a day.
+        return sorted(keys, key=lambda key: key[0], reverse=True)
+
+    def load(self, keys: list[tuple[date, str, int]]) -> list[DayNotes]:
+        found: dict[tuple[date, str, int], DayNotes] = {}
+        logs = self.logs.filter(pk__in=[pk for _, kind, pk in keys if kind == "log"])
+        logs = logs.select_related("session").prefetch_related(
+            Prefetch("exercise_logs", self.exercise_logs, to_attr="found_exercise_logs")
+        )
+        for log in logs:
+            notes = [("", log.notes)] if log.own_match and log.notes else []
+            notes += [(each.exercise.name, each.notes) for each in log.found_exercise_logs]
+            day = log.session.date
+            found[day, "log", log.pk] = DayNotes(day, log.session.title, log=log, notes=notes)
+        test_keys = [key for key in keys if key[1] == "test"]
+        results = self.results.filter(
+            date__in={day for day, _, _ in test_keys}, test__in={pk for _, _, pk in test_keys}
+        )
+        for result in results.select_related("test"):
+            day_notes = found.setdefault(
+                (result.date, "test", result.test_id),
+                DayNotes(result.date, result.test.name, test_id=result.test_id),
+            )
+            # Both hands of a day share one note.
+            if ("", result.notes) not in day_notes.notes:
+                day_notes.notes.append(("", result.notes))
+        return [found[key] for key in keys if key in found]

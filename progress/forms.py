@@ -3,6 +3,7 @@ from django.utils import timezone
 
 from core.forms import FormMixin
 from logbook.forms import CommaDecimalField, range_errors
+from logbook.models import SessionLog
 from planning.forms import DateInput
 from planning.models import format_load
 
@@ -190,3 +191,9 @@ class TestDayForm(FormMixin, forms.Form):
         if not self.errors and not had_results and not any(map(self.values, self.tests)):
             raise forms.ValidationError("Enter a result.")
         return cleaned
+
+
+class NotesForm(FormMixin, forms.Form):
+    q = forms.CharField(label="Search", max_length=100, required=False, widget=forms.SearchInput)
+    outcome = forms.ChoiceField(choices=[("", "All"), *SessionLog.Outcome.choices], required=False)
+    outcome.half_width = True

@@ -190,3 +190,91 @@ class SessionCountTests(TestCase):
         create_session(program.mesocycles.get().weeks.get())
         _, current, weeks = queries.session_counts(program, DAY)
         self.assertEqual((current, weeks), ("", []))
+
+
+class NoteSearchTests(TestCase):
+    def log(self, title, day=DAY, completed=True, **values):
+        log = log_session(create_session(date=day, title=title), completed)
+        for name, value in values.items():
+            setattr(log, name, value)
+        log.save()
+        return log
+
+    def add_exercise(self, log, name, notes, done=True):
+        each = log_exercise(name=name, log=log, done=done)
+        each.notes = notes
+        each.save()
+
+    def find(self, text="", outcome=""):
+        search = queries.NoteSearch(text.split(), outcome)
+        return [(each.title, each.notes) for each in search.load(search.keys())]
+
+    def test_finds_notes_of_sessions_exercises_and_tests(self):
+        log = self.log("Session", notes="Skin was fine")
+        self.add_exercise(log, "Test lift", "Skin hurt")
+        add_result(create_test(), 50, notes="Bad skin")
+        self.assertEqual(
+            self.find("SKIN"),
+            [
+                ("Session", [("", "Skin was fine"), ("Test lift", "Skin hurt")]),
+                ("Test pull", [("", "Bad skin")]),
+            ],
+        )
+
+    def test_every_word_must_be_in_the_same_note(self):
+        log = self.log("Apart", notes="Split")
+        self.add_exercise(log, "Test lift", "Skin")
+        self.log("Together", NEXT_DAY, notes="Skin has split")
+        self.assertEqual(self.find("split skin"), [("Together", [("", "Skin has split")])])
+
+    def test_only_matching_notes_of_a_session_are_shown(self):
+        log = self.log("Session", notes="Slept well")
+        self.add_exercise(log, "Test lift", "Heavy")
+        self.add_exercise(log, "Test row", "Easy")
+        self.assertEqual(self.find("heavy"), [("Session", [("Test lift", "Heavy")])])
+        self.assertEqual(self.find("slept"), [("Session", [("", "Slept well")])])
+
+    def test_exercise_and_test_names_match_but_session_titles_do_not(self):
+        log = self.log("Pull day", notes="Fine")
+        self.add_exercise(log, "Pull-up", "Heavy")
+        self.add_exercise(log, "Pull-down", "")
+        add_result(create_test("Max pull"), 50, notes="Close")
+        self.assertEqual(
+            self.find("pull"),
+            [("Pull day", [("Pull-up", "Heavy")]), ("Max pull", [("", "Close")])],
+        )
+
+    def test_unfinished_logs_and_exercises_not_done_are_found(self):
+        log = self.log("Session", completed=False, outcome="")
+        self.add_exercise(log, "Test lift", "No time", done=False)
+        self.assertEqual(self.find("time"), [("Session", [("Test lift", "No time")])])
+
+    def test_every_injury_is_listed_even_without_a_note(self):
+        self.log("No details", outcome="injured")
+        self.log("Finger", NEXT_DAY, outcome="injured", injury_area="Finger")
+        self.log("Fine", notes="Fine")
+        self.assertEqual(self.find(outcome="injured"), [("Finger", []), ("No details", [])])
+        self.assertEqual(self.find("finger", "injured"), [("Finger", [])])
+        self.assertEqual(self.find("finger"), [("Finger", [])])
+
+    def test_outcome_filter_uses_the_session_and_leaves_out_tests(self):
+        for outcome in ("great", "ok", "bad"):
+            log = self.log(outcome, outcome=outcome)
+            self.add_exercise(log, "Test lift", "Noted")
+        self.log("Without a note", outcome="bad")
+        add_result(create_test(), 50, notes="Noted")
+        for outcome in ("great", "ok", "bad"):
+            with self.subTest(outcome):
+                self.assertEqual(self.find(outcome=outcome), [(outcome, [("Test lift", "Noted")])])
+
+    def test_both_hands_of_a_test_are_one_result(self):
+        test = create_test(per_hand=True)
+        for side in ("left", "right"):
+            add_result(test, 50, side=side, notes="Cold hands")
+        self.assertEqual(self.find("cold"), [("Test pull", [("", "Cold hands")])])
+
+    def test_newest_day_first(self):
+        test = create_test()
+        for offset in (1, 0, 2):
+            add_result(test, 50, DAY + timedelta(days=offset), notes=str(offset))
+        self.assertEqual([notes[0][1] for _, notes in self.find()], ["2", "1", "0"])

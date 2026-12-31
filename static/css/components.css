@@ -246,6 +246,11 @@ form:not(:has([value="outdoors"]:checked)) .field--outdoors {
   align-content: start;
 }
 
+.form--search > .button {
+  grid-column: auto;
+  align-self: end;
+}
+
 /* Number field */
 
 .number {
@@ -438,6 +443,10 @@ button.link-list__item {
 
 .session-card__title {
   font-weight: 600;
+}
+
+.session-card__note {
+  margin-top: var(--space-1);
 }
 
 .card--current {

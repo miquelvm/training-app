@@ -111,6 +111,7 @@ Nothing calculated is stored. Percentages, totals and chart data come from queri
 - **Sends and load** count on the date of the session, planned or not. Partial logs count.
 - **Load** is the heaviest set of each day, separate for each grip in the plan. A set with both hands counts for each hand if others were logged per hand.
 - **Sessions** count in the week they were planned for, and only completed logs count as done. One-off sessions are left out. An outdoor replacement counts once, as the replaced session.
+- **Notes** come from session logs, exercise logs and test results, finished or not, done or not. Every word must be in the same note, its exercise or test name, or beside a session note in the body part. An outcome filter uses the outcome of the session, so it leaves out tests. "Injured" also lists injuries without a note.
 
 ## core
 
