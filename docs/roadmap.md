@@ -2,7 +2,7 @@
 
 One step at a time. A step is finished when its checks pass, it runs on the Pi, and the user accepts it.
 
-**Current step: 13.** Steps 1 to 12 are finished and run on the Pi.
+**Current step: none.** Steps 1 to 13 are finished and run on the Pi. The next one comes from [Later](#later).
 
 ## MVP
 
@@ -84,7 +84,7 @@ DA1 and DA4 belong to step 1. The pre-update database copy is part of the update
 - [x] Moving to a day with planned sessions asks to keep them or skip them
 - [x] Logged sessions of that day stay as they are
 - [x] Past sessions without a finished log look different from coming ones
-- [ ] Runs on the Pi and is accepted
+- [x] Runs on the Pi and is accepted
 
 ## Later
 
