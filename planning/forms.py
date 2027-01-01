@@ -192,6 +192,14 @@ class SectionForm(FormMixin, forms.ModelForm):
         }
 
 
+def later_weeks_field(**options):
+    return forms.BooleanField(label="Also in later weeks", required=False, **options)
+
+
+class RemoveExerciseForm(FormMixin, forms.Form):
+    in_later_weeks = later_weeks_field()
+
+
 class PlannedExerciseForm(FormMixin, forms.ModelForm):
     class Meta:
         model = PlannedExercise
@@ -199,7 +207,7 @@ class PlannedExerciseForm(FormMixin, forms.ModelForm):
         widgets = {"notes": NOTES}
         help_texts = {"target_note": "Ranges or intensity, such as 90–95%."}
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, has_later_weeks, **kwargs):
         super().__init__(*args, **kwargs)
         exercise = self.instance.exercise
         names = [*KIND_FIELDS[exercise.kind], "target_note", "notes"]
@@ -235,6 +243,10 @@ class PlannedExerciseForm(FormMixin, forms.ModelForm):
             field.widget.attrs |= {"min": lowest, "max": highest}
             message = f"Enter {lowest} to {highest} {unit}".strip() + "."
             field.error_messages |= {"min_value": message, "max_value": message}
+
+        if has_later_weeks:
+            help_text = "Keeps values that differ there." if self.instance.pk else ""
+            self.fields["in_later_weeks"] = later_weeks_field(help_text=help_text)
 
     def clean(self):
         cleaned = super().clean()

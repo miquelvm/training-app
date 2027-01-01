@@ -367,6 +367,49 @@ class PlannedExerciseViewTests(PlanningTestCase):
         self.assertEqual(self.post("planned-move", self.planned.pk, step="5").status_code, 400)
 
 
+class LaterWeeksViewTests(PlanningTestCase):
+    LABEL = "Also in later weeks"
+
+    def copy_week(self):
+        services.fill_weeks(self.week, self.week.mesocycle.weeks.filter(position__in=[2, 3]))
+
+    def test_option_shows_only_with_a_later_session(self):
+        pages = [("planned-edit", self.planned.pk)]
+        pages += [("planned-new", self.section.pk, self.exercise.pk)]
+        for page in pages:
+            self.assertNotContains(self.get(*page), self.LABEL)
+        self.copy_week()
+        # Once to save and once to remove.
+        for page, count in zip(pages, [2, 1], strict=True):
+            self.assertContains(self.get(*page), self.LABEL, count=count)
+
+    def test_edit_add_and_remove_say_which_weeks_changed(self):
+        self.copy_week()
+        data = {"sets": 4, "reps": 5, "in_later_weeks": "on"}
+        edit = self.url("planned-edit", self.planned.pk)
+        response = self.client.post(edit, data, follow=True)
+        self.assertContains(response, "Exercise saved. Also in Week 2, Week 3.")
+        response = self.client.post(edit, data, follow=True)
+        self.assertContains(response, "No later week changed.")
+
+        press = create_exercise("Test press")
+        new = self.url("planned-new", self.section.pk, press.pk)
+        response = self.client.post(new, data, follow=True)
+        self.assertContains(response, "Exercise added. Also in Week 2, Week 3.")
+        self.assertEqual(press.planned_exercises.count(), 3)
+
+        remove = self.url("planned-delete", self.planned.pk)
+        response = self.client.post(remove, {"in_later_weeks": "on"}, follow=True)
+        self.assertContains(response, "Exercise removed. Also in Week 2, Week 3.")
+        self.assertFalse(self.exercise.planned_exercises.exists())
+
+    def test_unticked_changes_only_this_week(self):
+        self.copy_week()
+        self.post("planned-edit", self.planned.pk, sets=4)
+        self.post("planned-delete", self.planned.pk)
+        self.assertEqual(list(PlannedExercise.objects.values_list("sets", flat=True)), [3, 3])
+
+
 class UsedExerciseTests(PlanningTestCase):
     def test_used_exercise_can_be_archived_but_not_deleted(self):
         url = reverse("library:exercise-delete", args=[self.exercise.pk])

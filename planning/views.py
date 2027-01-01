@@ -24,6 +24,7 @@ from .forms import (
     OneOffSessionForm,
     PlannedExerciseForm,
     ProgramForm,
+    RemoveExerciseForm,
     RepeatMesocycleForm,
     RepeatProgramForm,
     SectionForm,
@@ -640,17 +641,29 @@ def exercise_pick(request, pk):
     return render(request, "planning/exercise_pick.html", context)
 
 
+def later_weeks_text(weeks):
+    names = ", ".join(str(week) for week in weeks)
+    return f"Also in {names}." if weeks else "No later week changed."
+
+
 @form_view
 @edits_plan("sections", "section_pk")
 def planned_new(request, section_pk, exercise_pk):
-    section = get_object_or_404(Section, pk=section_pk)
+    sections = Section.objects.select_related("session__week")
+    section = get_object_or_404(sections, pk=section_pk)
     exercise = get_object_or_404(Exercise, pk=exercise_pk, is_archived=False)
     planned = PlannedExercise(
         section=section, exercise=exercise, position=section.exercises.count() + 1
     )
-    form = PlannedExerciseForm(request.POST or None, instance=planned)
+    has_later_weeks = bool(services.later_sessions(section.session))
+    form = PlannedExerciseForm(
+        request.POST or None, instance=planned, has_later_weeks=has_later_weeks
+    )
     if form.is_valid():
-        form.save()
+        in_later_weeks = form.cleaned_data.get("in_later_weeks", False)
+        weeks = services.add_planned_exercise(planned, in_later_weeks)
+        if in_later_weeks:
+            messages.success(request, f"Exercise added. {later_weeks_text(weeks)}")
         return redirect("planning:session-edit", section.session_id)
     back = ("Exercises", reverse("planning:exercise-pick", args=[section_pk]))
     template = "planning/planned_form.html"
@@ -661,23 +674,39 @@ def planned_new(request, section_pk, exercise_pk):
 @edits_plan("sections__exercises")
 def planned_edit(request, pk):
     planned = get_object_or_404(
-        PlannedExercise.objects.select_related("exercise", "section__session"), pk=pk
+        PlannedExercise.objects.select_related("exercise", "section__session__week"), pk=pk
     )
-    form = PlannedExerciseForm(request.POST or None, instance=planned)
+    has_later_weeks = bool(services.later_sessions(planned.section.session))
+    form = PlannedExerciseForm(
+        request.POST or None, instance=planned, has_later_weeks=has_later_weeks
+    )
     if form.is_valid():
-        form.save()
+        in_later_weeks = form.cleaned_data.get("in_later_weeks", False)
+        weeks = services.save_planned_exercise(planned, in_later_weeks)
+        if in_later_weeks:
+            messages.success(request, f"Exercise saved. {later_weeks_text(weeks)}")
         return redirect("planning:session-edit", planned.section.session_id)
     back = editor_back(planned.section.session)
+    context = {"planned": planned}
+    if has_later_weeks:
+        context["remove_form"] = RemoveExerciseForm(auto_id="remove-%s")
     template = "planning/planned_form.html"
-    return render_form(request, form, planned.exercise.name, back, template, planned=planned)
+    return render_form(request, form, planned.exercise.name, back, template, **context)
 
 
 @require_POST
 @edits_plan("sections__exercises")
 def planned_delete(request, pk):
-    planned = get_object_or_404(PlannedExercise.objects.select_related("section"), pk=pk)
-    services.delete_planned_exercise(planned)
-    messages.success(request, "Exercise removed.")
+    planned = get_object_or_404(
+        PlannedExercise.objects.select_related("section__session__week"), pk=pk
+    )
+    form = RemoveExerciseForm(request.POST)
+    if not form.is_valid():
+        return HttpResponseBadRequest()
+    in_later_weeks = form.cleaned_data["in_later_weeks"]
+    weeks = services.delete_planned_exercise(planned, in_later_weeks)
+    text = "Exercise removed."
+    messages.success(request, f"{text} {later_weeks_text(weeks)}" if in_later_weeks else text)
     return redirect("planning:session-edit", planned.section.session_id)
 
 

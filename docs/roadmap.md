@@ -73,7 +73,9 @@ DA1 and DA4 belong to step 1. The pre-update database copy is part of the update
 - [x] A mesocycle can be repeated at the end of its program
 - [x] The original and its logs do not change
 
-### 12. Logged grips (LO12)
+### 12. Later weeks and logged grips (PL10, LO12)
+- [x] A planned exercise can be changed, added or removed in later weeks in one action
+- [x] Logged sessions and values that differ in a later week stay as they are
 - [x] Removing an exercise from the plan keeps the grip and edge of its logged loads
 - [x] An added hang has a grip and edge
 - [ ] Runs on the Pi and is accepted

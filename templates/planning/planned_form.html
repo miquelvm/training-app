@@ -3,7 +3,12 @@
 {% if planned.exercise.notes %}<p class="muted">{{ planned.exercise.notes|linebreaksbr }}</p>{% endif %}
 {% endblock %}
 {% block actions %}
-{% if planned.pk %}
+{% if remove_form %}
+<div class="actions">
+  {% url "planning:planned-delete" planned.pk as url %}
+  {% include "components/confirm.html" with label="Remove" title="Remove "|add:planned.exercise.name|add:"?" option=remove_form.in_later_weeks %}
+</div>
+{% elif planned.pk %}
   <form method="post" action="{% url 'planning:planned-delete' planned.pk %}">
     {% csrf_token %}
     <button class="button button--danger">Remove</button>

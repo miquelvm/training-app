@@ -116,7 +116,7 @@ Each lives in `templates/components/` with its styles in `static/css/components.
 | **Meter** | Name, "3 of 4" and a bar. For completed sessions, and sessions per style |
 | **Badge** | Short status with text. Not clickable |
 | **Table** | Desktop and chart data, and up to four short columns on phones, such as Set, Plan and Actual. Numbers right-aligned |
-| **Dialog** | Native `<dialog>`. Bottom sheet on phones, centered on desktop. Confirms destructive actions only. Opened with `command` and `commandfor`, no JavaScript |
+| **Dialog** | Native `<dialog>`. Bottom sheet on phones, centered on desktop. Confirms destructive actions only, with at most one checkbox. Opened with `command` and `commandfor`, no JavaScript |
 | **Message** | One line above the content. Success clears after 4 s; errors stay |
 | **Menu** | Secondary actions such as Move, Skip, Replace with outdoor, Duplicate, Delete. Opens as a dialog |
 

@@ -6,6 +6,7 @@ from django.db import connection
 from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
 
+from logbook.models import SessionLog
 from planning import services
 from planning.models import Mesocycle, PlannedExercise, Program, Section, Session, Week
 from planning.queries import main_program, next_free_monday
@@ -483,3 +484,133 @@ class OrderTests(TestCase):
         self.assertEqual(list(self.warm_up.exercises.values_list("position", flat=True)), [1, 2])
         services.delete_section(self.warm_up)
         self.assertEqual(Section.objects.get().position, 1)
+
+
+class LaterWeeksTests(TestCase):
+    """Five weeks of the same session. The change is made in week 2."""
+
+    def setUp(self):
+        self.program = create_program(week_counts=[5, 1])
+        self.weeks = list(Week.objects.all())
+        self.lift = create_exercise()
+        self.sessions = [create_session(week, title="Pull day") for week in self.weeks]
+        for session in self.sessions:
+            section = create_section(session)
+            plan_exercise(section, self.lift, sets=5, reps=3, load_kg=20, notes="Slow\nSmooth")
+
+    def planned(self, number, exercise=None):
+        """The exercise in week `number`. Week 6 belongs to the next mesocycle."""
+        session = self.sessions[number - 1]
+        return PlannedExercise.objects.filter(
+            section__session=session, exercise=exercise or self.lift
+        ).first()
+
+    def change(self, in_later_weeks=True, **values):
+        planned = self.planned(2)
+        for name, value in values.items():
+            setattr(planned, name, value)
+        return self.names(services.save_planned_exercise(planned, in_later_weeks))
+
+    def names(self, weeks):
+        return [str(week) for week in weeks]
+
+    def values(self, name):
+        return [getattr(self.planned(number), name) for number in range(1, 7)]
+
+    def test_a_change_reaches_the_later_weeks_of_the_mesocycle(self):
+        self.assertEqual(self.change(sets=4), ["Week 3", "Week 4", "Week 5"])
+        self.assertEqual(self.values("sets"), [5, 4, 4, 4, 4, 5])
+
+    def test_without_the_option_only_this_week_changes(self):
+        self.assertEqual(self.change(in_later_weeks=False, sets=4), [])
+        self.assertEqual(self.values("sets"), [5, 4, 5, 5, 5, 5])
+
+    def test_only_the_changed_field_and_only_equal_values(self):
+        back_off, peak = self.planned(4), self.planned(5)
+        back_off.sets, peak.target_note = 3, "New peak"
+        back_off.save()
+        peak.save()
+        self.assertEqual(self.change(sets=6), ["Week 3", "Week 5"])
+        self.assertEqual(self.values("sets"), [5, 6, 6, 3, 6, 5])
+        self.assertEqual(self.planned(5).target_note, "New peak")
+
+    def test_logged_skipped_and_replaced_sessions_stay(self):
+        SessionLog.objects.create(session=self.sessions[2])
+        services.skip_session(self.sessions[3])
+        services.replace_with_outdoor(self.sessions[4])
+        self.assertEqual(self.change(sets=4), [])
+        self.assertEqual(self.values("sets"), [5, 4, 5, 5, 5, 5])
+
+    def test_moved_sessions_still_belong_to_their_week(self):
+        services.move_session(self.sessions[2], self.weeks[0].start_date)
+        self.assertEqual(self.change(sets=4), ["Week 3", "Week 4", "Week 5"])
+
+    def test_sessions_with_another_title_stay(self):
+        Session.objects.filter(pk=self.sessions[3].pk).update(title="Test day")
+        self.assertEqual(self.change(sets=4), ["Week 3", "Week 5"])
+
+    def test_two_sessions_a_week_with_the_same_title_stay_apart(self):
+        for week in self.weeks[:4]:
+            section = create_section(create_session(week, 3, title="Pull day"))
+            plan_exercise(section, self.lift, sets=5)
+        # Week 5 has only one of them, so it would be a guess.
+        self.assertEqual(self.change(sets=4), ["Week 3", "Week 4"])
+        second = PlannedExercise.objects.filter(section__session__date__week_day=5)
+        self.assertEqual(set(second.values_list("sets", flat=True)), {5})
+
+    def test_exercise_planned_twice_changes_at_the_same_place(self):
+        for session in self.sessions[:4]:
+            plan_exercise(session.sections.get(), self.lift, 2, sets=5)
+        self.assertEqual(self.change(sets=4), ["Week 3", "Week 4"])
+        second = PlannedExercise.objects.filter(position=2)
+        self.assertEqual(set(second.values_list("sets", flat=True)), {5})
+
+    def test_linked_values_only_change_together(self):
+        climb = create_exercise("Test climb", "climbing")
+        for session, limits in zip(self.sessions, [(3, 7), (3, 7), (3, 5), (3, 7)], strict=False):
+            lowest, highest = limits
+            section = session.sections.get()
+            plan_exercise(section, climb, 2, grade_min=lowest, grade_max=highest)
+        planned = self.planned(2, climb)
+        planned.grade_min = 6
+        weeks = services.save_planned_exercise(planned, in_later_weeks=True)
+        self.assertEqual(self.names(weeks), ["Week 4"])
+        self.assertEqual(self.planned(3, climb).grade_min, 3)
+
+    def test_browser_line_breaks_are_no_change(self):
+        self.assertEqual(self.change(notes="Slow\r\nSmooth"), [])
+        self.assertEqual(self.change(notes="Fast"), ["Week 3", "Week 4", "Week 5"])
+
+    def test_one_off_and_reusable_sessions_have_no_later_weeks(self):
+        one_off = create_session(date=self.weeks[0].start_date, title="Pull day")
+        reusable = create_session(title="Pull day", is_reusable=True)
+        outdoor = services.replace_with_outdoor(self.sessions[0])
+        for session in (one_off, reusable, outdoor, self.sessions[4]):
+            self.assertEqual(services.later_sessions(session), [])
+
+    def add(self, exercise):
+        planned = PlannedExercise(
+            section=self.sessions[1].sections.get(), exercise=exercise, position=2, sets=3
+        )
+        return self.names(services.add_planned_exercise(planned, in_later_weeks=True))
+
+    def test_adding_skips_weeks_that_have_it_or_lack_the_section(self):
+        press = create_exercise("Test press")
+        plan_exercise(self.sessions[2].sections.get(), press, 2)
+        Section.objects.filter(session=self.sessions[3]).update(name="Strength")
+        self.assertEqual(self.add(press), ["Week 5"])
+        added = self.planned(5, press)
+        self.assertEqual((added.position, added.sets), (2, 3))
+        self.assertIsNone(self.planned(4, press))
+
+    def test_adding_a_second_time_is_possible(self):
+        self.assertEqual(self.add(self.lift), ["Week 3", "Week 4", "Week 5"])
+
+    def test_removing_closes_the_gaps(self):
+        self.add(create_exercise("Test press"))
+        weeks = services.delete_planned_exercise(self.planned(2), in_later_weeks=True)
+        self.assertEqual(self.names(weeks), ["Week 3", "Week 4", "Week 5"])
+        left = PlannedExercise.objects.filter(exercise=self.lift)
+        self.assertEqual(left.count(), 2)  # Week 1 and the next mesocycle.
+        positions = PlannedExercise.objects.exclude(exercise=self.lift)
+        self.assertEqual(set(positions.values_list("position", flat=True)), {1})

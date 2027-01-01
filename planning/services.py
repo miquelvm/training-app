@@ -5,7 +5,7 @@ from django.core.exceptions import ValidationError
 from django.db import models, transaction
 from django.db.models import F, Max
 
-from .models import Mesocycle, PlannedExercise, Program, Section, Session, Week
+from .models import KIND_FIELDS, Mesocycle, PlannedExercise, Program, Section, Session, Week
 
 # Programs and weeks
 
@@ -360,8 +360,124 @@ def delete_section(section: Section) -> None:
     _renumber(list(session.sections.all()))
 
 
+# Planned exercises, also in later weeks. These return the other weeks that changed.
+
+# Only valid together, so they are also applied together.
+LINKED_FIELDS = [("load_kg", "load_left_kg"), ("grade_min", "grade_max")]
+
+
+def _counterpart[T: models.Model](item: T, own: list[T], others: list[T]) -> T | None:
+    """The item at the same place. None if the lists differ in length: it would be a guess."""
+    return others[own.index(item)] if len(own) == len(others) else None
+
+
+def later_sessions(session: Session) -> list[Session]:
+    """The same session, by title, in later weeks of its mesocycle. Only without a log."""
+    if not session.week_id or session.replaces_id:
+        return []
+    sessions = Session.objects.filter(
+        week__mesocycle=session.week.mesocycle_id, title=session.title, replaces=None
+    ).select_related("week", "log")
+    by_week: dict[Week, list[Session]] = {}
+    for each in sessions.order_by("week__start_date", "date", "position"):
+        by_week.setdefault(each.week, []).append(each)
+    own = by_week[session.week]
+    matches = [
+        _counterpart(session, own, others)
+        for week, others in by_week.items()
+        if week.start_date > session.week.start_date
+    ]
+    return [
+        match
+        for match in matches
+        if match and match.status == Session.Status.PLANNED and not match.is_logged
+    ]
+
+
+def _by_session(exercise_id: int, sessions: Iterable[Session]) -> dict[int, list[PlannedExercise]]:
+    """Where the exercise is planned in each session, in order."""
+    found = {session.pk: [] for session in sessions}
+    planned = PlannedExercise.objects.filter(exercise=exercise_id, section__session__in=found)
+    for each in planned.select_related("section").order_by("section__position", "position"):
+        found[each.section.session_id].append(each)
+    return found
+
+
+def _later_planned(planned: PlannedExercise) -> list[tuple[Week, PlannedExercise]]:
+    session = planned.section.session
+    later = later_sessions(session)
+    found = _by_session(planned.exercise_id, [session, *later])
+    matches = [
+        (each.week, _counterpart(planned, found[session.pk], found[each.pk])) for each in later
+    ]
+    return [(week, match) for week, match in matches if match]
+
+
+def _same_value(one: PlannedExercise, other: PlannedExercise, name: str) -> bool:
+    values = [getattr(each, name) for each in (one, other)]
+    # Browsers send other line breaks than they got.
+    return values[0] == values[1] or (
+        name == "notes" and values[0].splitlines() == values[1].splitlines()
+    )
+
+
 @transaction.atomic
-def delete_planned_exercise(planned: PlannedExercise) -> None:
-    section = planned.section
-    planned.delete()
-    _renumber(list(section.exercises.all()))
+def save_planned_exercise(planned: PlannedExercise, in_later_weeks: bool = False) -> list[Week]:
+    """Later weeks only get what changed, and only where they had the same value."""
+    before = PlannedExercise.objects.get(pk=planned.pk)
+    planned.save()
+    if not in_later_weeks:
+        return []
+    linked = {name for names in LINKED_FIELDS for name in names}
+    fields = [*KIND_FIELDS[planned.exercise.kind], "target_note", "notes"]
+    groups = [names for names in LINKED_FIELDS if names[0] in fields]
+    groups += [(name,) for name in fields if name not in linked]
+    changed = [
+        names for names in groups if not all(_same_value(before, planned, name) for name in names)
+    ]
+    weeks = []
+    for week, match in _later_planned(planned):
+        names = [
+            name
+            for names in changed
+            if all(_same_value(before, match, name) for name in names)
+            for name in names
+        ]
+        if names:
+            for name in names:
+                setattr(match, name, getattr(planned, name))
+            match.save(update_fields=names)
+            weeks.append(week)
+    return weeks
+
+
+@transaction.atomic
+def add_planned_exercise(planned: PlannedExercise, in_later_weeks: bool = False) -> list[Week]:
+    """Goes last in the section of the same name. Left out of weeks that have it already."""
+    session = planned.section.session
+    later = later_sessions(session) if in_later_weeks else []
+    found = _by_session(planned.exercise_id, [session, *later])
+    planned.save()
+    sections: dict[int, list[Section]] = {}
+    same_name = Section.objects.filter(session__in=found, name=planned.section.name)
+    for section in same_name.annotate(exercise_count=models.Count("exercises")):
+        sections.setdefault(section.session_id, []).append(section)
+    weeks = []
+    for each in later:
+        others = sections.get(each.pk, [])
+        section = _counterpart(planned.section, sections[session.pk], others)
+        if section and len(found[each.pk]) == len(found[session.pk]):
+            position = section.exercise_count + 1
+            _clone(planned, section_id=section.pk, position=position).save()
+            weeks.append(each.week)
+    return weeks
+
+
+@transaction.atomic
+def delete_planned_exercise(planned: PlannedExercise, in_later_weeks: bool = False) -> list[Week]:
+    later = _later_planned(planned) if in_later_weeks else []
+    for each in [planned, *(match for _, match in later)]:
+        section = each.section
+        each.delete()
+        _renumber(list(section.exercises.all()))
+    return [week for week, _ in later]

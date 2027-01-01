@@ -58,3 +58,5 @@ Newest last. Do not rewrite an entry: add a new one that replaces it, and mark t
 | D-50 | Failed tries have their own chart, and replace Total in the table | Tries and sends do not add up; five columns do not fit on a phone | A third part of the sends bar | Agreed |
 | D-51 | Admin on the Pi too, for repairs | The real data is there, and the app cannot fix every fault | Repairing a downloaded copy and restoring it | Agreed |
 | D-52 | The log stores its own grip and edge, and load history is separate for each pair | Removing an exercise from the plan lost the grip of its logged loads; loads of different edges do not compare either | Reading them from the plan | Agreed |
+| D-53 | Later weeks get only the changed values, and only where they had the same value | Weeks differ on purpose, such as a back-off week | Copying the whole session over later weeks | Agreed |
+| D-54 | The option for later weeks starts unticked | A change for one week must not spread by accident | Ticked; asking each time | Agreed |

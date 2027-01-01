@@ -39,6 +39,7 @@ Replace a written plan and paper log with one app that shows what to train today
 - **PL7** Several sessions can share a day.
 - **PL8** Mark a session as high intensity. The mark shows on session cards and in the week view.
 - **PL9** Repeat a program from a new start date, or a mesocycle at the end of its program. Logs are not copied.
+- **PL10** Change, add or remove a planned exercise in later weeks too. Weeks with their own values keep them.
 
 ### Calendar and Today
 - **CA1** Week view is the default. Month view shows the outcome, and the session type where there is room.
