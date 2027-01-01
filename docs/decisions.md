@@ -28,7 +28,7 @@ Newest last. Do not rewrite an entry: add a new one that replaces it, and mark t
 | D-20 | Completed plans are read-only until reopened | Keeps planned-versus-actual reliable | Snapshot of the plan in each log | Agreed |
 | D-21 | Hanken Grotesk, stored locally | Character for 34 KB; equal-width digits | System font | Agreed |
 | D-22 | Django's test runner and plain helpers | No extra packages | pytest, factory packages | Agreed |
-| D-23 | Admin only in development | Less exposed; the app covers daily use | Admin on the Pi | Agreed |
+| D-23 | Admin only in development | Less exposed; the app covers daily use | Admin on the Pi | Replaced by D-51 |
 | D-24 | One number per planned field, plus a target note for ranges | Prefills the log without doubling every field | Minimum and maximum for each field | Agreed |
 | D-25 | High-intensity mark on sessions, without warnings | Plans use it; warnings stay out of the MVP | Mark in the title | Agreed |
 | D-26 | Fill several weeks from one | A mesocycle mostly repeats one week | Duplicating one week at a time | Agreed |
@@ -56,3 +56,4 @@ Newest last. Do not rewrite an entry: add a new one that replaces it, and mark t
 | D-48 | Searching notes also matches exercise and test names, not session titles | "Pull-up" finds every note on pull-ups; a title would match every note of the session | Note text only | Agreed |
 | D-49 | Readiness and RPE show as weekly averages | Sessions of different types differ anyway; the average shows build-up and deload | One point per session | Agreed |
 | D-50 | Failed tries have their own chart, and replace Total in the table | Tries and sends do not add up; five columns do not fit on a phone | A third part of the sends bar | Agreed |
+| D-51 | Admin on the Pi too, for repairs | The real data is there, and the app cannot fix every fault | Repairing a downloaded copy and restoring it | Agreed |

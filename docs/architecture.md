@@ -65,6 +65,7 @@ Inside an app:
 | `queries.py` | Reads used by several views, or too complex for one |
 | `views.py` | Request in, response out. No business rules |
 | `urls.py` | Named routes with `app_name` |
+| `admin.py` | Django admin, for repairs |
 | `tests/` | `test_models.py`, `test_services.py`, `test_views.py` |
 
 Create `services.py` and `queries.py` only when needed. No repositories, base service classes or generic managers.
@@ -100,7 +101,7 @@ Create `services.py` and `queries.py` only when needed. No repositories, base se
 - `SESSION_COOKIE_AGE` is 90 days. CSRF protection stays on everywhere.
 - HTTP only, so secure-cookie and HTTPS redirect settings stay off. This is acceptable only because the app is limited to a trusted home network and Tailscale. **Never forward a router port to it.**
 - `DEBUG` is off unless explicitly enabled. `SECRET_KEY` comes from the environment, and production refuses to start without it.
-- Django admin is enabled only when `DEBUG` is on.
+- Django admin, at `/admin/`, is on everywhere, behind the same account. It lists every model and skips the rules in forms and services, so use it for repairs only, after downloading a copy of the data.
 
 ## Settings
 
