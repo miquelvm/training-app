@@ -4,7 +4,7 @@ from django.db.models import Q
 from django.urls import reverse
 
 from library.models import Exercise, StyleTag
-from planning.models import PlannedExercise, Session, format_load, format_seconds
+from planning.models import RANGES, PlannedExercise, Session, format_load, format_seconds
 
 # Lowest and highest accepted value. Used by the forms and the database.
 SET_RANGES = {"reps": (0, 100), "seconds": (0, 36000), "load_kg": (0, 500), "rpe": (1, 10)}
@@ -78,6 +78,9 @@ class ExerciseLog(models.Model):
     exercise = models.ForeignKey(Exercise, on_delete=models.PROTECT, related_name="exercise_logs")
     position = models.PositiveSmallIntegerField()
     done = models.BooleanField(null=True)
+    # Copied from the plan, so that the load history survives changes to the plan.
+    grip = models.CharField(max_length=20, choices=PlannedExercise.Grip, blank=True)
+    edge_mm = optional_number("edge", RANGES["edge_mm"])
     notes = models.TextField(blank=True)
     styles = models.ManyToManyField(StyleTag, related_name="exercise_logs", blank=True)
 
@@ -87,6 +90,7 @@ class ExerciseLog(models.Model):
             models.UniqueConstraint(
                 fields=["session_log", "planned_exercise"], name="exercise_log_once_per_plan"
             ),
+            range_constraint("exercise_log_edge_mm_range", "edge_mm", RANGES["edge_mm"]),
         ]
 
     def __str__(self):

@@ -10,12 +10,12 @@ from django.utils import timezone
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
 from library.models import Exercise
-from planning.models import PlannedExercise, Program, Session
+from planning.models import Program, Session, format_hold
 from planning.queries import main_program, monday_of, week_on
 from planning.views import day_from_url, render_form, session_back
 
 from . import queries, services
-from .forms import NotesForm, ResultForm, TestDayForm, TestForm
+from .forms import HoldForm, NotesForm, ResultForm, TestDayForm, TestForm
 from .models import Test
 
 NOTES_PER_PAGE = 30
@@ -294,12 +294,13 @@ def load_list(request):
 
 
 @require_safe
-def load_detail(request, pk, grip=""):
+def load_detail(request, pk):
     exercise = get_object_or_404(Exercise, pk=pk)
-    if grip and grip not in PlannedExercise.Grip:
+    form = HoldForm(request.GET)
+    if not form.is_valid():
         raise Http404
-    context = {"exercise": exercise, "grip": queries.grip_label(grip)}
-    context |= history_context(queries.load_history(pk, grip), "Set")
+    context = {"exercise": exercise, "hold": format_hold(**form.cleaned_data)}
+    context |= history_context(queries.load_history(pk, **form.cleaned_data), "Set")
     return render(request, "progress/load_detail.html", context)
 
 

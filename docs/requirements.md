@@ -68,6 +68,7 @@ Replace a written plan and paper log with one app that shows what to train today
 
 - **LO10** Add an unplanned exercise to a log.
 - **LO11** Show the last load of each exercise. "Done" fills it in for strength exercises without a planned load, except in test sessions.
+- **LO12** A hang keeps the grip and edge it was logged with. An added hang can have them too.
 
 ### Tests and progress
 - **TE1** Define tests with a name, protocol, unit, optional grip, and whether each hand is tested.

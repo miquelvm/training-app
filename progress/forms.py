@@ -5,7 +5,7 @@ from core.forms import FormMixin
 from logbook.forms import CommaDecimalField, range_errors
 from logbook.models import SessionLog
 from planning.forms import DateInput
-from planning.models import format_load
+from planning.models import PlannedExercise, format_load
 
 from .models import BODYWEIGHT_RANGE, VALUE_RANGE, Test, TestResult
 
@@ -191,6 +191,13 @@ class TestDayForm(FormMixin, forms.Form):
         if not self.errors and not had_results and not any(map(self.values, self.tests)):
             raise forms.ValidationError("Enter a result.")
         return cleaned
+
+
+class HoldForm(forms.Form):
+    """The grip and edge in the address of a load history."""
+
+    grip = forms.ChoiceField(choices=PlannedExercise.Grip, required=False)
+    edge_mm = forms.IntegerField(required=False)
 
 
 class NotesForm(FormMixin, forms.Form):

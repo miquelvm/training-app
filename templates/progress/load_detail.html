@@ -3,7 +3,7 @@
 {% block content %}
 <a class="back-link" href="{% url 'progress:load-list' %}">{% icon "chevron-left" %} Load</a>
 <h1>{{ exercise.name }}</h1>
-{% if grip %}<p class="muted">{{ grip }}</p>{% endif %}
+{% if hold %}<p class="muted">{{ hold }}</p>{% endif %}
 {% if rows %}
   {% include "progress/_history.html" with title="Heaviest set, kg" %}
 {% else %}

@@ -10,7 +10,13 @@ from django.utils import timezone
 
 from library.models import StyleTag
 from logbook.tests.helpers import log_session
-from planning.tests.helpers import create_program, create_session
+from planning.tests.helpers import (
+    create_exercise,
+    create_program,
+    create_section,
+    create_session,
+    plan_exercise,
+)
 from progress.models import Test, TestResult
 
 from .helpers import DAY, add_result, create_test, log_exercise
@@ -75,7 +81,6 @@ class PageTests(ProgressTestCase):
             ("trends", program.mesocycles.first().pk),
             ("load-list",),
             ("load-detail", exercise.pk),
-            ("load-detail", exercise.pk, "half_crimp"),
             ("session-counts",),
             ("session-counts", program.pk),
             ("notes",),
@@ -139,14 +144,27 @@ class PageTests(ProgressTestCase):
             ("grades-mesocycle", 999),
             ("trends", 999),
             ("load-detail", 999),
-            ("load-detail", log_exercise().exercise_id, "nonsense"),
             ("session-counts", 999),
         ]:
             with self.subTest(page):
                 self.assertEqual(self.get(*page).status_code, 404)
+        exercise = log_exercise().exercise_id
+        for hold in ({"grip": "nonsense"}, {"edge_mm": "wide"}):
+            with self.subTest(hold):
+                self.assertEqual(self.get("load-detail", exercise, **hold).status_code, 404)
         for week in ("nonsense", "0001-01-01", "9999-12-31"):
             with self.subTest(week):
                 self.assertEqual(self.get("grades-week", week=week).status_code, 404)
+
+    def test_load_list_links_to_the_history_of_the_hold(self):
+        section = create_section(create_session(date=DAY))
+        hang = create_exercise("Test hang", "hang")
+        planned = plan_exercise(section, hang, grip="pinch", edge_mm=20)
+        log_exercise(planned=planned).sets.create(number=1, load_kg=33)
+        link = reverse("progress:load-detail", args=[hang.pk]) + "?grip=pinch&amp;edge_mm=20"
+        self.assertContains(self.get("load-list"), link)
+        self.assertContains(self.get("load-detail", hang.pk, grip="pinch", edge_mm="20"), "33")
+        self.assertContains(self.get("load-detail", hang.pk), "No loads logged.")
 
     def test_chart_needs_two_days(self):
         test = create_test()

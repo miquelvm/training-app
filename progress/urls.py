@@ -19,7 +19,6 @@ urlpatterns = [
     path("progress/trends/<int:pk>/", views.trends, name="trends"),
     path("progress/load/", views.load_list, name="load-list"),
     path("progress/load/<int:pk>/", views.load_detail, name="load-detail"),
-    path("progress/load/<int:pk>/<slug:grip>/", views.load_detail, name="load-detail"),
     path("progress/sessions/", views.session_counts, name="session-counts"),
     path("progress/sessions/<int:pk>/", views.session_counts, name="session-counts"),
     path("progress/notes/", views.notes, name="notes"),

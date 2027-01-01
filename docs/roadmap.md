@@ -2,7 +2,7 @@
 
 One step at a time. A step is finished when its checks pass, it runs on the Pi, and the user accepts it.
 
-**Current step: none.** Steps 1 to 11 are finished and run on the Pi. The next one comes from [Later](#later).
+**Current step: 12.** Steps 1 to 11 are finished and run on the Pi.
 
 ## MVP
 
@@ -72,6 +72,11 @@ DA1 and DA4 belong to step 1. The pre-update database copy is part of the update
 - [x] A program can be repeated from a new start date
 - [x] A mesocycle can be repeated at the end of its program
 - [x] The original and its logs do not change
+
+### 12. Logged grips (LO12)
+- [x] Removing an exercise from the plan keeps the grip and edge of its logged loads
+- [x] An added hang has a grip and edge
+- [ ] Runs on the Pi and is accepted
 
 ## Later
 

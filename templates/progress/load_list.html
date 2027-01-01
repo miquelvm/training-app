@@ -7,9 +7,9 @@
   <ul class="card link-list">
     {% for each in loads %}
       <li>
-        <a class="link-list__item" href="{% if each.grip %}{% url 'progress:load-detail' each.exercise_log.exercise_id each.grip %}{% else %}{% url 'progress:load-detail' each.exercise_log.exercise_id %}{% endif %}">
+        <a class="link-list__item" href="{% url 'progress:load-detail' each.exercise_log.exercise_id %}{% if each.hold %}?grip={{ each.grip }}&amp;edge_mm={{ each.edge_mm|default:'' }}{% endif %}">
           <span>
-            {{ each.exercise_log.exercise.name }}{% if each.grip_label %} · {{ each.grip_label }}{% endif %}
+            {{ each.exercise_log.exercise.name }}{% if each.hold %} · {{ each.hold }}{% endif %}
             <span class="link-list__detail">{{ each.summary }} · {{ each.date|date:"j M Y" }}</span>
           </span>
         </a>

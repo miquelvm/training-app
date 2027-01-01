@@ -11,7 +11,7 @@ from django.views.decorators.http import require_http_methods, require_POST, req
 
 from library.models import StyleTag
 from library.queries import exercises_by_category
-from planning.models import Session
+from planning.models import PlannedExercise, Session
 from planning.views import calendar_url
 
 from . import queries, services
@@ -86,6 +86,7 @@ def render_log(request, session, outcome_error="", status=200):
         "added": added,
         "attempts": attempts,
         "style_tags": list(StyleTag.objects.all()) if has_climbing else [],
+        "grips": PlannedExercise.Grip.choices,
         "shows_climbs": attempts or has_climbing or session.kind in climbing_kinds,
         "has_unanswered": any(entry.done is None for entry in entries),
         "log": session.log if session.is_logged else SessionLog(session=session),
@@ -185,6 +186,7 @@ def entry_card(request, session, key, is_open=True):
         "entry": entry,
         "is_open": is_open,
         "style_tags": StyleTag.objects.all() if entry.is_climbing else [],
+        "grips": PlannedExercise.Grip.choices,
     }
     return render(request, "logbook/_entry_card.html", context)
 
@@ -218,6 +220,7 @@ def log_as_planned(request, session):
         "sections": sections,
         "added": added,
         "style_tags": list(StyleTag.objects.all()),
+        "grips": PlannedExercise.Grip.choices,
     }
     return render(request, "logbook/_entries.html", context)
 
@@ -281,11 +284,16 @@ def grade_add(request, session, key):
 @log_change
 def entry_details(request, session, key):
     entry = get_entry(session, key)
-    form = ExerciseDetailsForm(request.POST, instance=ExerciseLog())
+    hold = entry.hold
+    form = ExerciseDetailsForm(request.POST, instance=ExerciseLog(), has_hold=entry.can_choose_hold)
     if not form.is_valid():
         return form_not_saved(request, session, key, [form])
-    services.save_details(entry, form.cleaned_data["styles"], form.cleaned_data["notes"])
-    return HttpResponse(status=204)
+    services.save_details(entry, **form.cleaned_data)
+    if entry.hold == hold:
+        return HttpResponse(status=204)
+    # Another hold has another last load.
+    context = {"entry": get_entry(session, key), "is_update": True}
+    return render(request, "logbook/_entry_hold.html", context)
 
 
 @require_POST

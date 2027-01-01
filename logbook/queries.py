@@ -1,10 +1,10 @@
 from dataclasses import dataclass, field
 
-from django.db.models import Count, F, Prefetch, Q, QuerySet, Value, Window
-from django.db.models.functions import Coalesce, Rank
+from django.db.models import Count, F, Prefetch, Q, QuerySet, Window
+from django.db.models.functions import Rank
 
 from library.models import Exercise
-from planning.models import PlannedExercise, Section, Session, format_load
+from planning.models import PlannedExercise, Section, Session, format_hold, format_load
 from planning.queries import sections_with_exercises
 
 from .models import (
@@ -53,10 +53,11 @@ def planned_sets(planned: PlannedExercise) -> list[SetLog]:
 
 
 def loaded_sets() -> QuerySet[SetLog]:
-    """Sets with a load, of exercises that were done. The grip comes from the plan."""
+    """Sets with a load, of exercises that were done."""
     return SetLog.objects.filter(exercise_log__done=True, load_kg__isnull=False).annotate(
         date=F("exercise_log__session_log__session__date"),
-        grip=Coalesce("exercise_log__planned_exercise__grip", Value("")),
+        grip=F("exercise_log__grip"),
+        edge_mm=F("exercise_log__edge_mm"),
     )
 
 
@@ -67,7 +68,7 @@ class Entry:
     session: Session
     planned: PlannedExercise | None = None
     log: ExerciseLog | None = None
-    # The loaded sets of the last session before this one with the same exercise and grip.
+    # The loaded sets of the last session before this one with the same exercise and hold.
     last: list[SetLog] = field(default_factory=list)
 
     @property
@@ -80,8 +81,19 @@ class Entry:
         return self.planned.exercise if self.planned else self.log.exercise
 
     @property
-    def grip(self) -> str:
-        return self.planned.grip if self.planned else ""
+    def hold(self) -> tuple[str, int | None]:
+        """Grip and edge. Loads of different holds do not compare."""
+        source = self.planned or self.log
+        return source.grip, source.edge_mm
+
+    @property
+    def added_hold(self) -> str:
+        """The hold of an added exercise. A planned one shows it in its summary."""
+        return "" if self.planned else format_hold(*self.hold)
+
+    @property
+    def can_choose_hold(self) -> bool:
+        return not self.planned and self.exercise.kind == Exercise.Kind.HANG
 
     @property
     def last_sets(self) -> dict[str, SetLog]:
@@ -250,15 +262,20 @@ def _add_last(session: Session, entries: list[Entry]) -> None:
     sets = (
         loaded_sets()
         .filter(~tested_lifts, exercise_log__exercise__in=exercises, date__lt=session.date)
-        .annotate(rank=Window(Rank(), partition_by=[exercise, F("grip")], order_by=newest_first))
+        .annotate(
+            rank=Window(
+                Rank(), partition_by=[exercise, F("grip"), F("edge_mm")], order_by=newest_first
+            )
+        )
         .filter(rank=1)
         .select_related("exercise_log")
     )
-    last: dict[tuple[int, str], list[SetLog]] = {}
+    last: dict[tuple, list[SetLog]] = {}
     for each in sets:
-        last.setdefault((each.exercise_log.exercise_id, each.grip), []).append(each)
+        key = each.exercise_log.exercise_id, (each.grip, each.edge_mm)
+        last.setdefault(key, []).append(each)
     for entry in entries:
-        entry.last = last.get((entry.exercise.pk, entry.grip), [])
+        entry.last = last.get((entry.exercise.pk, entry.hold), [])
 
 
 def session_entries(session: Session) -> tuple[list[tuple[Section, list[Entry]]], list[Entry]]:

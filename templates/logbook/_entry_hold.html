@@ -1,0 +1,5 @@
+{# What depends on the grip and edge. Replaced when they change #}
+<span id="hold-{{ entry.key }}"{% if is_update %} hx-swap-oob="true"{% endif %}>
+  {% if entry.added_hold %}<span class="entry__plan">{{ entry.added_hold }}</span>{% endif %}
+  {% if entry.last_sets %}<span class="entry__plan">Last: {{ entry.last_summary }}</span>{% endif %}
+</span>

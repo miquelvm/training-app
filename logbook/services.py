@@ -2,10 +2,11 @@ from collections.abc import Iterable
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.db.models import OuterRef, Subquery
 from django.utils import timezone
 
 from library.models import Exercise
-from planning.models import Session
+from planning.models import PlannedExercise, Session
 
 from .forms import SessionLogForm, SetLogForm
 from .models import ClimbAttempt, ClimbTally, ExerciseLog, NamedClimb, SessionLog, SetLog
@@ -35,7 +36,12 @@ def _open_entry(entry: Entry) -> ExerciseLog:
     entry.log, _ = ExerciseLog.objects.get_or_create(
         session_log=log,
         planned_exercise=entry.planned,
-        defaults={"exercise": entry.exercise, "position": entry.planned.position},
+        defaults={
+            "exercise": entry.exercise,
+            "position": entry.planned.position,
+            "grip": entry.planned.grip,
+            "edge_mm": entry.planned.edge_mm,
+        },
     )
     return entry.log
 
@@ -148,11 +154,14 @@ def add_grade(entry: Entry, grade: int) -> None:
 
 
 @transaction.atomic
-def save_details(entry: Entry, styles: Iterable, notes: str) -> None:
+def save_details(entry: Entry, styles: Iterable, **values) -> None:
+    """`values` holds the notes, and the grip and edge of an added hang."""
     log = _open_entry(entry)
-    if log.notes != notes:
-        log.notes = notes
-        log.save(update_fields=["notes"])
+    changed = [name for name, value in values.items() if getattr(log, name) != value]
+    for name in changed:
+        setattr(log, name, values[name])
+    if changed:
+        log.save(update_fields=changed)
     log.styles.set(styles)
 
 
@@ -202,6 +211,11 @@ def finish(session: Session) -> None:
         raise ValidationError("Choose an outcome.")
     check_can_log(session)
     if not log.completed_at:
+        # The plan may have been corrected after the exercise was logged.
+        plan = PlannedExercise.objects.filter(pk=OuterRef("planned_exercise"))
+        log.exercise_logs.exclude(planned_exercise=None).update(
+            grip=Subquery(plan.values("grip")), edge_mm=Subquery(plan.values("edge_mm"))
+        )
         log.completed_at = timezone.now()
         log.save(update_fields=["completed_at"])
 

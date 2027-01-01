@@ -71,11 +71,12 @@ Test ─< TestResult          AppState (single row)
 - No `completed_at` means a partial log. Completing requires an outcome; readiness and RPE stay optional. Exercises may stay unanswered.
 - `completed_at` is internal. It is not a training time and is not shown.
 
-**ExerciseLog**: `session_log`, `planned_exercise` (optional), `exercise`, `position`, `done` (yes, no, or not answered), `notes`, `styles`
+**ExerciseLog**: `session_log`, `planned_exercise` (optional), `exercise`, `position`, `done` (yes, no, or not answered), `grip`, `edge_mm`, `notes`, `styles`
 - No `planned_exercise` means it was added while logging, or removed from the plan afterwards.
 - Unique per session log and planned exercise.
+- `grip` and `edge_mm` are copied from the plan with the first logged change, and again when the log is completed. They are entered by hand only for an added hang. Later changes to the plan do not reach them.
 - "Done" creates the planned sets, unless there are sets already. Without a planned load, a strength set gets the last load, except in a test session.
-- The **last load** comes from the latest earlier day with the same exercise and grip: the heaviest set of each side. For strength, test sessions are skipped. It is not stored.
+- The **last load** comes from the latest earlier day with the same exercise, grip and edge: the heaviest set of each side. For strength, test sessions are skipped. It is not stored.
 - Entering a set value or a count marks the exercise done.
 - Not done keeps the entered sets and counts. **They do not count:** leave out exercise logs that are not `done` in every total.
 
@@ -111,7 +112,7 @@ Test ─< TestResult          AppState (single row)
 
 Nothing calculated is stored. Percentages, totals and chart data come from queries:
 - **Sends, failed tries and load** count on the date of the session, planned or not. Partial logs count.
-- **Load** is the heaviest set of each day, separate for each grip in the plan. A set with both hands counts for each hand if others were logged per hand.
+- **Load** is the heaviest set of each day, separate for each logged grip and edge. A set with both hands counts for each hand if others were logged per hand.
 - **Readiness and RPE** are averaged per week, by the date of the session. Partial logs and one-off sessions count, empty values do not.
 - **Styles** count sessions, by date: a style used twice in a session counts once. The whole is the sessions with a done climbing exercise, so outdoor sessions with only named climbs are left out.
 - **Sessions** count in the week they were planned for, and only completed logs count as done. One-off sessions are left out. An outdoor replacement counts once, as the replaced session.

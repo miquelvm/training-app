@@ -108,7 +108,7 @@ Each lives in `templates/components/` with its styles in `static/css/components.
 | **Session card** | Title, type, "High" badge if marked, status or outcome. Whole card opens the session. Under Notes, the same card shows the notes found, also for a test |
 | **Session mark** | One session as a 28 px circle, in the week strip and month view: ring for planned, `skip-forward` for skipped, `arrow-right-left` for replaced. Accessible label with type and status |
 | **Segments** | Switch between two views of the same data, such as Week and Month |
-| **Exercise row** | Closed: name, planned summary ("4 × 6 · 60 kg"), target note, last load ("Last: 6 × 60 kg · 2 Jan"), done state. Open: sets and notes |
+| **Exercise row** | Closed: name, planned summary ("4 × 6 · 60 kg"), target note, last load ("Last: 6 × 60 kg · 2 Jan"), done state. Open: sets and notes, and for an added hang its grip and edge |
 | **Set row** | One row of plain number inputs under column headings, without minus and plus: they do not fit on a phone. Per-hand sets show Left and Right. A value typed in an empty set also fills the later empty sets, and a changed load the later sets with the same load |
 | **Grade tally** | One row per grade in the planned range. Flash, Send and Fail buttons show the count and add 1. **Edit** turns the counts into inputs. "Add grade" for others |
 | **Choices** | Style tags as buttons that stay pressed, like the scale |

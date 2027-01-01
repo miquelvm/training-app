@@ -22,7 +22,7 @@ from django.db.models.functions import RowNumber
 from library.models import Exercise, StyleTag
 from logbook.models import ClimbAttempt, ClimbTally, ExerciseLog, SessionLog, SetLog
 from logbook.queries import loaded_sets
-from planning.models import Mesocycle, PlannedExercise, Program, Week, format_load
+from planning.models import Mesocycle, Program, Week, format_hold, format_load
 
 from .models import Test, TestResult
 
@@ -208,24 +208,20 @@ def _heaviest(*groups: str, order: list) -> Window:
 
 
 def latest_loads() -> list[SetLog]:
-    """The heaviest set of the latest day, for each exercise and grip."""
-    rank = _heaviest("exercise_log__exercise", "grip", order=[F("date").desc()])
+    """The heaviest set of the latest day, for each exercise, grip and edge."""
+    rank = _heaviest("exercise_log__exercise", "grip", "edge_mm", order=[F("date").desc()])
     sets = loaded_sets().annotate(rank=rank).filter(rank=1)
     sets = list(sets.select_related("exercise_log__exercise"))
     for each in sets:
-        each.grip_label = grip_label(each.grip)
-    return sorted(sets, key=lambda s: (s.exercise_log.exercise.name.lower(), s.grip_label))
+        each.hold = format_hold(each.grip, each.edge_mm)
+    return sorted(sets, key=lambda s: (s.exercise_log.exercise.name.lower(), s.hold))
 
 
-def grip_label(grip: str) -> str:
-    return PlannedExercise.Grip(grip).label if grip else ""
-
-
-def load_history(exercise_id: int, grip: str) -> History:
+def load_history(exercise_id: int, grip: str = "", edge_mm: int | None = None) -> History:
     """The heaviest set of each day, per hand if any set was logged per hand."""
     sets = (
         loaded_sets()
-        .filter(exercise_log__exercise=exercise_id, grip=grip)
+        .filter(exercise_log__exercise=exercise_id, grip=grip, edge_mm=edge_mm)
         .annotate(rank=_heaviest("date", "side", order=[]))
         .filter(rank=1)
         .order_by("date")

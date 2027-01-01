@@ -4,9 +4,9 @@ from django.core.exceptions import ValidationError
 from django.test import TestCase
 
 from logbook import services
-from logbook.models import ClimbTally, NamedClimb, SessionLog
+from logbook.models import ClimbTally, ExerciseLog, NamedClimb, SessionLog
 from planning import services as planning_services
-from planning.models import Session, Week
+from planning.models import PlannedExercise, Session, Week
 from planning.tests.helpers import (
     create_exercise,
     create_program,
@@ -76,7 +76,12 @@ class DoneTests(LogTestCase):
         Session.objects.filter(pk=session.pk).update(kind=session_kind)
         plan = plan_exercise(create_section(session), exercise, **planned)
         log = log_session(session).exercise_logs.create(
-            exercise=exercise, planned_exercise=plan, position=1, done=done
+            exercise=exercise,
+            planned_exercise=plan,
+            position=1,
+            done=done,
+            grip=plan.grip,
+            edge_mm=plan.edge_mm,
         )
         for number, (side, reps, load) in enumerate(sets, start=1):
             log.sets.create(number=number, side=side, reps=reps, load_kg=load)
@@ -116,6 +121,12 @@ class DoneTests(LogTestCase):
         self.assertEqual(self.last_summary(), "left 35 kg, right 40 kg · 24 Dec")
         services.answer(self.entry(), True)
         self.assertEqual(self.values("load_kg"), [(None,)] * 4)
+
+    def test_last_load_is_separate_for_each_edge(self):
+        exercise = self.plan(kind="hang", sets=1, edge_mm=20).exercise
+        self.log_earlier(exercise, [("both", None, 40)], days=14, edge_mm=20)
+        self.log_earlier(exercise, [("both", None, 25)], edge_mm=10)
+        self.assertEqual(self.last_summary(), "40 kg · 24 Dec")
 
     def test_done_in_a_test_session_fills_no_load(self):
         exercise = self.plan(sets=1, reps=3).exercise
@@ -228,7 +239,7 @@ class LogStateTests(LogTestCase):
             lambda: services.remove_last_set(lift),
             lambda: services.save_tallies(climb, [ClimbTally(grade=4, sends=1)]),
             lambda: services.add_grade(climb, 5),
-            lambda: services.save_details(lift, [], "Late"),
+            lambda: services.save_details(lift, [], notes="Late"),
             lambda: services.add_exercise(self.session, added.exercise),
             lambda: services.remove_added_exercise(self.entry("Test dip")),
             lambda: services.add_climb(self.session, NamedClimb(name="Test arete", grade=4)),
@@ -327,3 +338,34 @@ class ProtectionTests(TestCase):
         self.assertEqual(Session.objects.count(), 4)
         self.assertEqual(SessionLog.objects.values().get(), log)
         self.assertEqual(Session.objects.get(log__isnull=False), self.session)
+
+
+class HoldTests(LogTestCase):
+    """The grip and edge belong to the log, not only to the plan."""
+
+    def setUp(self):
+        super().setUp()
+        self.planned = self.plan(kind="hang", sets=1, load_kg=30, grip="half_crimp", edge_mm=20)
+        services.answer(self.entry(), True)
+
+    def logged_hold(self):
+        log = ExerciseLog.objects.get()
+        return log.grip, log.edge_mm
+
+    def finish(self):
+        SessionLog.objects.update(outcome="ok")
+        services.finish(Session.objects.get(pk=self.session.pk))
+
+    def test_removing_the_exercise_from_the_plan_keeps_the_hold(self):
+        planning_services.delete_planned_exercise(self.planned)
+        self.assertEqual(self.logged_hold(), ("half_crimp", 20))
+        self.finish()
+        self.assertEqual(self.logged_hold(), ("half_crimp", 20))
+        self.assertEqual(self.entry().added_hold, "Half crimp · 20 mm")
+
+    def test_finish_takes_over_a_corrected_plan(self):
+        self.finish()
+        services.reopen(self.session)
+        PlannedExercise.objects.update(grip="open_hand", edge_mm=15)
+        self.finish()
+        self.assertEqual(self.logged_hold(), ("open_hand", 15))

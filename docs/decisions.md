@@ -43,7 +43,7 @@ Newest last. Do not rewrite an entry: add a new one that replaces it, and mark t
 | D-35 | A log can be deleted | Otherwise a log made by mistake blocks its session forever | Reopening only | Agreed |
 | D-36 | Sends and load count on the day of the session, planned or not | A week shows everything climbed, outdoors too | The planned week only | Agreed |
 | D-37 | Partial logs count for sends and load, not for completed sessions | The climbing happened | Completed logs only | Agreed |
-| D-38 | Load history is separate for each grip | Loads of different grips do not compare | One line per exercise | Agreed |
+| D-38 | Load history is separate for each grip | Loads of different grips do not compare | One line per exercise | Replaced by D-52 |
 | D-39 | Tests and Load open a list before the chart | Shows every latest value at once | A chart with a picker | Agreed |
 | D-40 | The reminder shows until the first download | Data without any copy is the most at risk | Waiting 30 days | Agreed |
 | D-41 | Downloads leave out sign-ins | They would let anyone with the file open the app | A complete copy | Agreed |
@@ -57,3 +57,4 @@ Newest last. Do not rewrite an entry: add a new one that replaces it, and mark t
 | D-49 | Readiness and RPE show as weekly averages | Sessions of different types differ anyway; the average shows build-up and deload | One point per session | Agreed |
 | D-50 | Failed tries have their own chart, and replace Total in the table | Tries and sends do not add up; five columns do not fit on a phone | A third part of the sends bar | Agreed |
 | D-51 | Admin on the Pi too, for repairs | The real data is there, and the app cannot fix every fault | Repairing a downloaded copy and restoring it | Agreed |
+| D-52 | The log stores its own grip and edge, and load history is separate for each pair | Removing an exercise from the plan lost the grip of its logged loads; loads of different edges do not compare either | Reading them from the plan | Agreed |

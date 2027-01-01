@@ -180,8 +180,8 @@ class TrendTests(TestCase):
 
 
 class LoadTests(TestCase):
-    def history(self, entry, grip=""):
-        history = queries.load_history(entry.exercise_id, grip)
+    def history(self, entry, *hold):
+        history = queries.load_history(entry.exercise_id, *hold)
         return [
             {side: point.text.replace("\N{NO-BREAK SPACE}", " ") for side, point in points.items()}
             for points in history.days.values()
@@ -208,16 +208,20 @@ class LoadTests(TestCase):
         entry.sets.create(number=2, side="right", load_kg=32)
         self.assertEqual(self.history(entry), [{"left": "30 kg", "right": "32 kg"}])
 
-    def test_grips_are_separate(self):
+    def test_grips_and_edges_are_separate(self):
         exercise = create_exercise("Test pull", "hang")
-        for day, grip, load in [(DAY, "half_crimp", 40), (NEXT_DAY, "open_hand", 30)]:
-            section = create_section(create_session(date=day))
-            entry = log_exercise(planned=plan_exercise(section, exercise, grip=grip))
+        holds = [("half_crimp", 20, 40), ("half_crimp", 10, 25), ("open_hand", None, 30)]
+        for number, (grip, edge_mm, load) in enumerate(holds):
+            section = create_section(create_session(date=DAY + timedelta(days=number)))
+            planned = plan_exercise(section, exercise, grip=grip, edge_mm=edge_mm)
+            entry = log_exercise(planned=planned)
             entry.sets.create(number=1, load_kg=load)
-        self.assertEqual(self.history(entry, "half_crimp"), [{"both": "40 kg"}])
-        self.assertEqual(self.history(entry, "open_hand"), [{"both": "30 kg"}])
-        latest = [(each.grip_label, each.load_kg) for each in queries.latest_loads()]
-        self.assertEqual(latest, [("Half crimp", 40), ("Open hand", 30)])
+        for grip, edge_mm, load in holds:
+            self.assertEqual(self.history(entry, grip, edge_mm), [{"both": f"{load} kg"}])
+        latest = [(each.hold, each.load_kg) for each in queries.latest_loads()]
+        self.assertEqual(
+            latest, [("Half crimp · 10 mm", 25), ("Half crimp · 20 mm", 40), ("Open hand", 30)]
+        )
 
     def test_list_has_the_latest_day_not_the_heaviest(self):
         log_exercise().sets.create(number=1, load_kg=80)

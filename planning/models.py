@@ -289,8 +289,7 @@ class PlannedExercise(models.Model):
             self._with_sets(amount),
             self.rep_rest_s and f"{format_seconds(self.rep_rest_s)} off",
             self._load(),
-            self.get_grip_display(),
-            self.edge_mm and f"{self.edge_mm} mm",
+            format_hold(self.grip, self.edge_mm),
         ]
 
     def _climbing_parts(self):
@@ -342,6 +341,12 @@ def format_seconds(seconds):
     if seconds >= 120 and seconds % 60 == 0:
         return f"{seconds // 60} min"
     return f"{seconds} s"
+
+
+def format_hold(grip, edge_mm):
+    """Such as "Half crimp · 20 mm"."""
+    parts = [grip and PlannedExercise.Grip(grip).label, edge_mm and f"{edge_mm} mm"]
+    return " · ".join(part for part in parts if part)
 
 
 def format_load(load):

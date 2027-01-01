@@ -2,7 +2,7 @@ from django import forms
 
 from core.forms import FormMixin
 from library.models import Exercise
-from planning.models import PlannedExercise
+from planning.models import RANGES, PlannedExercise
 
 from .models import (
     COUNT_RANGE,
@@ -94,7 +94,14 @@ class GradeForm(forms.Form):
 class ExerciseDetailsForm(forms.ModelForm):
     class Meta:
         model = ExerciseLog
-        fields = ["styles", "notes"]
+        fields = ["styles", "notes", "grip", "edge_mm"]
+
+    def __init__(self, *args, has_hold, **kwargs):
+        super().__init__(*args, **kwargs)
+        if has_hold:
+            self.fields["edge_mm"].error_messages |= range_errors(RANGES["edge_mm"], " mm")
+        else:
+            del self.fields["grip"], self.fields["edge_mm"]
 
 
 class AddExerciseForm(forms.Form):

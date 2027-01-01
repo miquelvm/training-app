@@ -7,7 +7,7 @@ from .models import ClimbAttempt, ClimbTally, ExerciseLog, NamedClimb, SessionLo
 
 class ExerciseLogInline(admin.TabularInline):
     model = ExerciseLog
-    fields = ["position", "exercise", "done", "notes"]
+    fields = ["position", "exercise", "done", "grip", "edge_mm", "notes"]
     autocomplete_fields = ["exercise"]
     extra = 0
     show_change_link = True

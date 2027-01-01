@@ -205,6 +205,30 @@ class SavingTests(LogbookTestCase):
         self.assertEqual(self.entry("Test climb").style_ids, {style.pk})
         self.assertIsNone(self.entry("Test climb").done)
 
+    def test_added_hang_has_a_grip_and_edge(self):
+        hang = create_exercise("Test hang", "hang")
+        earlier = create_session(date=self.session.date - timedelta(days=2))
+        plan = {"sets": 1, "load_kg": 30, "grip": "pinch", "edge_mm": 20}
+        plan_exercise(create_section(earlier), hang, **plan)
+        services.log_all_as_planned(earlier)
+        self.post("exercise-add", headers=None, exercise=hang.pk)
+        self.assertContains(self.get("session-log"), 'name="grip"', count=1)
+
+        hold = {"grip": "pinch", "edge_mm": "20"}
+        response = self.post_entry("entry-details", "Test hang", **hold, notes="")
+        self.assertContains(response, "Pinch · 20 mm")
+        self.assertContains(response, "Last:")
+        response = self.post_entry("entry-details", "Test hang", **hold, notes="Strong")
+        self.assertEqual(response.status_code, 204)
+        response = self.post_entry("entry-details", "Test hang", grip="pinch", edge_mm="101")
+        self.assertContains(response, "Enter 1 to 100 mm.", status_code=422)
+        log = ExerciseLog.objects.get(session_log__session=self.session)
+        self.assertEqual((log.grip, log.edge_mm, log.notes), ("pinch", 20, "Strong"))
+
+    def test_planned_exercise_ignores_a_posted_grip(self):
+        self.post_entry("entry-details", grip="pinch", edge_mm="20", notes="Easy")
+        self.assertEqual(ExerciseLog.objects.get().grip, "")
+
     def test_session_answers_are_kept_in_a_partial_log(self):
         self.post("log-save", readiness="4", notes="Slept well")
         log = SessionLog.objects.get()
