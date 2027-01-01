@@ -4,6 +4,7 @@ from decimal import Decimal
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models import F, Q
+from django.utils import timezone
 
 from library.models import Exercise
 
@@ -182,6 +183,16 @@ class Session(models.Model):
     @property
     def is_completed(self):
         return self.is_logged and self.log.completed_at is not None
+
+    @property
+    def is_overdue(self):
+        """Planned before today, without a finished log."""
+        return (
+            self.status == self.Status.PLANNED
+            and not self.is_reusable
+            and self.date < timezone.localdate()
+            and not self.is_completed
+        )
 
 
 class Section(models.Model):

@@ -326,6 +326,12 @@ class ProtectionTests(TestCase):
                 Session.objects.get(pk=self.session.pk), date(2030, 1, 26)
             )
 
+    def test_moving_to_its_day_never_skips_it(self):
+        moved = create_session(date=date(2030, 1, 25))
+        planning_services.move_session(moved, self.session.date, skip_others=True)
+        self.session.refresh_from_db()
+        self.assertEqual(self.session.status, "planned")
+
     def test_copies_have_no_log(self):
         copy = planning_services.copy_session(self.session, self.weeks[3], self.weeks[3].days[0])
         self.assertFalse(Session.objects.get(pk=copy.pk).is_logged)

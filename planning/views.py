@@ -477,14 +477,19 @@ def session_details(request, pk):
 @form_view
 def session_move(request, pk):
     session = get_object_or_404(Session, pk=pk, is_reusable=False)
-    form = MoveSessionForm(request.POST or None, initial={"date": session.date})
+    form = MoveSessionForm(request.POST or None, session=session)
     if form.is_valid():
         try:
-            services.move_session(session, form.cleaned_data["date"])
+            services.move_session(
+                session, form.cleaned_data["date"], skip_others=bool(form.skipped)
+            )
         except ValidationError as error:
             form.add_error("date", error)
         else:
-            messages.success(request, "Session moved.")
+            skipped = ", ".join(map(str, form.skipped))
+            messages.success(
+                request, f"Session moved. Skipped: {skipped}." if skipped else "Session moved."
+            )
             return redirect(session_url(session))
     return render_form(request, form, "Move session", session_back(session), save="Move")
 

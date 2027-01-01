@@ -533,6 +533,23 @@ class CalendarTests(PlanningTestCase):
         self.assertContains(response, 'aria-label="Mixed, replaced"')
         self.assertContains(response, 'aria-label="Outdoor, planned"')
 
+    def test_past_sessions_without_a_log_stand_out(self):
+        day = self.session.date
+        for today, is_overdue in [(day, False), (day + timedelta(days=1), True)]:
+            with self.subTest(today), on_day(today):
+                week = self.get_page("calendar", week=day)
+                month = self.get_page("calendar-month", month="2030-01")
+            self.assertEqual("Not logged" in week.content.decode(), is_overdue)
+            label = "not logged" if is_overdue else "planned"
+            self.assertContains(month, f'aria-label="Mixed, {label}"')
+
+    def test_skipped_sessions_are_not_called_unlogged(self):
+        services.skip_session(self.session)
+        with on_day(self.session.date + timedelta(days=1)):
+            response = self.get_page("calendar", week=self.session.date)
+        self.assertContains(response, "Skipped")
+        self.assertNotContains(response, "Not logged")
+
     def test_unreadable_dates_are_not_found(self):
         for name, query in [
             ("calendar", {"week": "soon"}),
@@ -566,6 +583,43 @@ class CalendarActionTests(PlanningTestCase):
     def test_move_needs_a_date(self):
         response = self.post("session-move", self.session.pk, date="")
         self.assertIn("date", response.context["form"].errors)
+
+    def test_move_to_a_busy_day_asks_first(self):
+        day = self.week.days[2]
+        other = create_session(self.week, 2, title="Pull day")
+        response = self.post("session-move", self.session.pk, date=day)
+        self.assertFormError(response.context["form"], "others", "Choose one.")
+        self.assertContains(response, "Also on Wed 9 Jan: Pull day")
+        self.assertEqual(self.refreshed().date, self.session.date)
+
+        self.post("session-move", self.session.pk, date=day, others="keep")
+        other.refresh_from_db()
+        self.assertEqual((self.refreshed().date, other.status), (day, "planned"))
+
+    def test_move_to_a_busy_day_can_skip_the_other_session(self):
+        day = self.week.days[2]
+        other = create_session(self.week, 2, title="Pull day")
+        response = self.client.post(
+            self.url("session-move", self.session.pk),
+            {"date": day, "others": f"skip-{day}"},
+            follow=True,
+        )
+        self.assertContains(response, "Session moved. Skipped: Pull day.")
+        other.refresh_from_db()
+        self.assertEqual((self.refreshed().date, other.status), (day, "skipped"))
+
+    def test_changing_the_date_asks_again_before_skipping(self):
+        first, second = self.week.days[2], self.week.days[3]
+        other = create_session(self.week, 3, title="Pull day")
+        response = self.post("session-move", self.session.pk, date=second, others=f"skip-{first}")
+        self.assertFormError(response.context["form"], "others", "Choose one.")
+        other.refresh_from_db()
+        self.assertEqual((self.refreshed().date, other.status), (self.session.date, "planned"))
+
+    def test_move_does_not_ask_about_skipped_sessions(self):
+        create_session(self.week, 2, status="skipped")
+        self.post("session-move", self.session.pk, date=self.week.days[2])
+        self.assertEqual(self.refreshed().date, self.week.days[2])
 
     def test_skip_and_undo(self):
         self.post("session-skip", self.session.pk)

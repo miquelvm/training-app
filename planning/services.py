@@ -6,6 +6,7 @@ from django.db import models, transaction
 from django.db.models import F, Max
 
 from .models import KIND_FIELDS, Mesocycle, PlannedExercise, Program, Section, Session, Week
+from .queries import unlogged_sessions_on
 
 # Programs and weeks
 
@@ -258,13 +259,19 @@ def repeat_mesocycle(mesocycle: Mesocycle, name: str) -> Mesocycle:
     return copy
 
 
-def move_session(session: Session, day: date) -> None:
-    """Changes the date only. The session still belongs to its original week."""
+@transaction.atomic
+def move_session(session: Session, day: date, skip_others: bool = False) -> None:
+    """Changes the date only. The session still belongs to its original week.
+
+    `skip_others` skips what was planned on the new day. Logged sessions stay as they are.
+    """
     if session.status != Session.Status.PLANNED:
         raise ValidationError("Only a planned session can be moved.")
     if session.is_completed:
         raise ValidationError("Reopen the log first.")
     if day != session.date:
+        if skip_others:
+            unlogged_sessions_on(day).update(status=Session.Status.SKIPPED)
         session.position = next_position(day)
         session.date = day
         session.save(update_fields=["date", "position"])

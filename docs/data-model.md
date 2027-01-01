@@ -42,7 +42,8 @@ Test ─< TestResult          AppState (single row)
 - `status`: planned, skipped, replaced. Only a planned session can be moved, skipped, replaced or logged. With a log, it can only be moved, and only while the log is partial. **Done is not a status**: a session is done when its log has `completed_at`.
 - Reusable sessions have no week and no date. All others need a date. Enforce with a check constraint.
 - A one-off session has a date but no week, even on a day inside a program.
-- Moving a session changes `date`, to any day, and puts it last on that day. It still belongs to its original week, which lists it under "Moved" when the date is in another week.
+- Moving a session changes `date`, to any day, and puts it last on that day. It still belongs to its original week, which lists it under "Moved" when the date is in another week. It can also skip the planned sessions of the new day that have no log.
+- A session is **overdue** when it is planned, before today and has no finished log. It is not stored.
 
 **Section**: `session`, `position`, `name`, `rounds` (default 1), `notes`
 

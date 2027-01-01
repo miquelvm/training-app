@@ -400,6 +400,30 @@ class ChangeTests(TestCase):
         self.session.refresh_from_db()
         self.assertEqual(self.session.position, 1)
 
+    def test_moving_can_skip_what_was_planned_that_day(self):
+        extra = create_session(self.week, day=3)
+        before = self.state([self.others[0], self.others[2]])
+        services.move_session(self.session, self.week.days[3], skip_others=True)
+        statuses = Session.objects.filter(date=self.week.days[3]).values_list("pk", "status")
+        self.assertEqual(
+            dict(statuses),
+            {self.session.pk: "planned", self.others[1].pk: "skipped", extra.pk: "skipped"},
+        )
+        self.assertEqual(self.state([self.others[0], self.others[2]]), before)
+
+    def test_moving_to_the_same_day_skips_nothing(self):
+        before = self.state(self.others)
+        services.move_session(self.session, self.session.date, skip_others=True)
+        self.assertEqual(self.state(self.others), before)
+
+    def test_refused_move_skips_nothing(self):
+        before = self.state(self.others)
+        services.skip_session(self.session)
+        self.session.refresh_from_db()
+        with self.assertRaises(ValidationError):
+            services.move_session(self.session, self.week.days[3], skip_others=True)
+        self.assertEqual(self.state(self.others), before)
+
     def test_outdoor_replacement_keeps_the_original(self):
         before = self.state(self.others)
         create_section(self.session)

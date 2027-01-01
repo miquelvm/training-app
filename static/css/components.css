@@ -1044,6 +1044,11 @@ form:not(:has([value="injured"]:checked)) .field--injury {
   border: 2px solid var(--control);
 }
 
+.mark--overdue {
+  border: 2px dashed var(--control);
+  color: var(--muted);
+}
+
 .mark--skipped,
 .mark--replaced {
   background: var(--sunk);

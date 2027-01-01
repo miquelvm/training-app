@@ -1,10 +1,11 @@
-{# session; optional show_date, opens_editor for the plan, and in_card when it is already inside a card #}
+{# session; optional show_date, opens_editor for the plan, and in_card when it is already inside a card, with its own Log button #}
 <a class="session-card{% if not in_card %} card{% endif %}" href="{% if session.is_reusable or opens_editor and not session.is_completed %}{% url 'planning:session-edit' session.pk %}{% else %}{% url 'logbook:session-detail' session.pk %}{% endif %}">
   <span class="session-card__title">{{ session.title }}</span>
   <span class="badges">
     <span class="muted">{% if show_date %}{{ session.date|date:"D j M" }} · {% endif %}{{ session.get_kind_display }}</span>
     {% if session.is_high %}<span class="badge badge--second">High</span>{% endif %}
     {% if session.status != "planned" %}<span class="badge">{{ session.get_status_display }}</span>{% endif %}
+    {% if session.is_overdue and not session.is_logged and not in_card %}<span class="badge">Not logged</span>{% endif %}
     {% if not session.is_reusable and session.is_logged %}{% include "components/outcome.html" with log=session.log %}{% endif %}
   </span>
 </a>

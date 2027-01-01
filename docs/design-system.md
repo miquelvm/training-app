@@ -105,8 +105,8 @@ Each lives in `templates/components/` with its styles in `static/css/components.
 | **Scale** | Readiness 1–5 and RPE 1–10 as radio buttons. RPE wraps to two rows of five |
 | **Outcome picker** | Four radio tiles, two by two, with icon and label |
 | **Card** | Surface, 14 px radius, 16 px padding, no shadow. Never put a card inside a card. The current week on Today is tufa |
-| **Session card** | Title, type, "High" badge if marked, status or outcome. Whole card opens the session. Under Notes, the same card shows the notes found, also for a test |
-| **Session mark** | One session as a 28 px circle, in the week strip and month view: ring for planned, `skip-forward` for skipped, `arrow-right-left` for replaced. Accessible label with type and status |
+| **Session card** | Title, type, "High" badge if marked, status or outcome, and "Not logged" when overdue without a log. Whole card opens the session. Under Notes, the same card shows the notes found, also for a test |
+| **Session mark** | One session as a 28 px circle, in the week strip and month view: ring for planned, dashed ring with `minus` for overdue, `skip-forward` for skipped, `arrow-right-left` for replaced. Accessible label with type and status |
 | **Segments** | Switch between two views of the same data, such as Week and Month |
 | **Exercise row** | Closed: name, planned summary ("4 × 6 · 60 kg"), target note, last load ("Last: 6 × 60 kg · 2 Jan"), done state. Open: sets and notes, and for an added hang its grip and edge |
 | **Set row** | One row of plain number inputs under column headings, without minus and plus: they do not fit on a phone. Per-hand sets show Left and Right. A value typed in an empty set also fills the later empty sets, and a changed load the later sets with the same load |
@@ -141,6 +141,7 @@ Each lives in `templates/components/` with its styles in `static/css/components.
 | Disabled | Avoid it. Allow the action and explain the problem |
 
 - Prefer undo to confirmation. Confirm only deleting and moving later weeks.
+- Moving to a day with planned sessions asks **Keep both** or **Skip**, with nothing chosen in advance.
 - Reorder with Up and Down buttons, shown by a **Reorder** checkbox. Past the edge of its section, an exercise goes to the next one.
 - Motion: 150 ms, opacity and small movement only. None with `prefers-reduced-motion`.
 

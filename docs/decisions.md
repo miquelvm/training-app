@@ -60,3 +60,5 @@ Newest last. Do not rewrite an entry: add a new one that replaces it, and mark t
 | D-52 | The log stores its own grip and edge, and load history is separate for each pair | Removing an exercise from the plan lost the grip of its logged loads; loads of different edges do not compare either | Reading them from the plan | Agreed |
 | D-53 | Later weeks get only the changed values, and only where they had the same value | Weeks differ on purpose, such as a back-off week | Copying the whole session over later weeks | Agreed |
 | D-54 | The option for later weeks starts unticked | A change for one week must not spread by accident | Ticked; asking each time | Agreed |
+| D-55 | A session moved to a busy day can skip the sessions planned there | Undo brings them back, and they still count as skipped | Deleting them; marking them replaced, which is for outdoor sessions | Agreed |
+| D-56 | Overdue sessions get a dashed ring and "Not logged", without an outcome color | A forgotten session looked like a coming one | Marking them skipped automatically | Agreed |

@@ -42,8 +42,8 @@ Replace a written plan and paper log with one app that shows what to train today
 - **PL10** Change, add or remove a planned exercise in later weeks too. Weeks with their own values keep them.
 
 ### Calendar and Today
-- **CA1** Week view is the default. Month view shows the outcome, and the session type where there is room.
-- **CA2** Move or skip a planned session. Other sessions stay where they are.
+- **CA1** Week view is the default. Month view shows the outcome, and the session type where there is room. Logged, not logged, skipped and coming sessions look different.
+- **CA2** Move or skip a planned session. If the new day has planned sessions, keep them or skip them. Other sessions stay where they are.
 - **CA3** Replace any planned session, on any day, with an outdoor session.
 - **CA4** Add a one-off session outside a program.
 - **CA5** Home shows today's sessions, the current week and the current mesocycle, such as "Week 3 of 8".

@@ -34,6 +34,11 @@ def sessions_by_day(first: date, day_count: int) -> list[tuple[date, list[Sessio
     )
 
 
+def unlogged_sessions_on(day: date) -> QuerySet[Session]:
+    """Planned sessions of the day without any log, not even a partial one."""
+    return Session.objects.filter(date=day, status=Session.Status.PLANNED, log=None)
+
+
 def sessions_to_log(today: date) -> QuerySet[Session]:
     """Earlier sessions without a finished log, newest first.
 
